@@ -16,11 +16,12 @@ python3 -m venv .venv
 Open <http://127.0.0.1:5000>. Starting `app.py` also creates or updates the database.
 When you start the app another way, first run `flask --app app db upgrade`.
 
-The first visit asks you to make an account. It manages the household and can invite others.
+The first visit asks you to make an account. It manages the household and can invite
+others, including friends with a household of their own.
 
 To host it for your family, follow [Install WhatToPack on Proxmox](docs/install-proxmox.md).
 
-Your accounts, trips, own rules and settings are in the `instance` folder: back up that folder.
+All data is in the `instance` folder: back up that folder.
 
 | Environment variable | Use |
 | --- | --- |

@@ -1,7 +1,8 @@
 # Install WhatToPack on Proxmox
 
 You get a small container that runs the app, a private address your family can open on
-their phones, and a nightly backup. Nothing is open to the internet.
+their phones, and a nightly backup. Nothing is open to the internet, unless you choose to invite
+friends in step 6.
 
 The app and its installer were tested on Ubuntu 24.04. The Proxmox and Tailscale steps come
 from their documentation, so a screen may look a little different.
@@ -100,6 +101,39 @@ On a phone, "Add to Home Screen" in the browser menu gives the app its own icon.
 /opt/whattopack/.venv/bin/python -c "import sqlite3; print(sqlite3.connect('/var/lib/whattopack/packpal.sqlite').execute('select count(*) from trip').fetchone()[0])"
 ```
 
+## 6. Invite friends (optional)
+
+Friends do not need Tailscale if you turn on [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel).
+**This puts the sign-in page on the internet.** First check that:
+
+- you made the first account (step 4)
+- you updated to the newest version (see Later)
+- everyone uses a password they use nowhere else
+
+In the container:
+
+```bash
+tailscale funnel --bg 8000
+```
+
+The first time, open the link it shows and agree. The address stays the same, for your family too.
+It can take a few minutes before it works for others.
+
+In WhatToPack, go to **Account** > **Een ander gezin uitnodigen** and send the link. Your friend makes
+an account and can invite their own household. They have their own trips, people and rules. You only
+see the names on their accounts, although you could read everything as the owner of the machine.
+
+After 20 wrong passwords for one name or from one address, signing in is refused for 15 minutes.
+Who is already signed in is not affected.
+
+To close it again for everyone outside your Tailscale network:
+
+```bash
+tailscale serve --bg 8000
+```
+
+Check it with `tailscale serve status`: it should not mention "Funnel on".
+
 ## Later
 
 **Update** to the newest version. This first copies the database to
@@ -109,7 +143,7 @@ On a phone, "Add to Home Screen" in the browser menu gives the app its own icon.
 bash /opt/whattopack/deploy/install.sh
 ```
 
-**Forgot the manager's password?** Other people get a new link from the Account page. For your own:
+**Forgotten password?** You make a new link for others on the Account page. For your own account:
 
 ```bash
 cd /opt/whattopack && runuser -u whattopack -- env WHATTOPACK_DATA=/var/lib/whattopack .venv/bin/flask --app app reset-link YOUR_NAME

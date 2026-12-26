@@ -44,6 +44,31 @@
   {% endif %}
 </section>
 
+{% if g.user.is_owner %}
+<section class="card">
+  <h2>{{ _("Other households") }}</h2>
+  <p>{{ _("Friends get their own trips, people and rules. You do not see theirs and they do not see yours.") }}</p>
+  {% for household in others %}
+    <div class="person">
+      <strong>{{ household.names }}</strong>
+      <form method="post" action="{{ url_for('account.reset_household_manager', household_id=household.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button class="btn">{{ _("Link for a new password") }}</button>
+      </form>
+      <form method="post" action="{{ url_for('account.remove_other_household', household_id=household.id) }}"
+            onsubmit="return confirm({{ _('Remove this household with all its accounts and trips? This cannot be undone.')|tojson|forceescape }})">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button class="btn">{{ _("Delete") }}</button>
+      </form>
+    </div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('account.invite_household') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button class="btn btn-primary">{{ _("Invite another household") }}</button>
+  </form>
+</section>
+{% endif %}
+
 <section class="card account">
   <h2>{{ _("Change password") }}</h2>
   <form class="item-form" method="post" action="{{ url_for('account.change_password') }}">

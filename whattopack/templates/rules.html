@@ -4,7 +4,7 @@
 <section class="card">
   <h2>{{ _("Weather") }}</h2>
   <p>
-    {% if weather_mode == "online" %}
+    {% if weather_on %}
       {{ _("Weather is on: lists use the forecast, or last year's weather for trips further away.") }}
     {% else %}
       {{ _("Weather is off: lists use an estimate based on the season.") }}
@@ -12,7 +12,7 @@
   </p>
   <form method="post" action="{{ url_for('main.toggle_weather') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <button class="btn">{{ _("Turn weather off") if weather_mode == "online" else _("Turn weather on") }}</button>
+    <button class="btn">{{ _("Turn weather off") if weather_on else _("Turn weather on") }}</button>
   </form>
 </section>
 

@@ -14,11 +14,12 @@ from flask_wtf.csrf import CSRFError
 
 from ..extensions import db
 from ..i18n import current_language
-from ..models import User
+from ..models import Household, User
 from ..services.accounts import (
     LINK_DAYS, MIN_PASSWORD, AccountError, check_login, create_first_account, create_link, find_link, find_user,
-    needs_setup, remove_user, set_password, use_link,
+    needs_setup, remove_household, remove_user, set_password, use_link,
 )
+from ..services.login_limit import WINDOW_MINUTES, forgive, start_attempt
 
 bp = Blueprint("account", __name__)
 
@@ -95,6 +96,15 @@ def init_accounts(app: Flask) -> None:
         click.echo(f"Open this on your WhatToPack address, within {LINK_DAYS} days:\n{path}")
 
 
+def owner_only(view):
+    @wraps(view)
+    def checked(*args, **kwargs):
+        if not g.user.is_owner:
+            abort(403)
+        return view(*args, **kwargs)
+    return checked
+
+
 def admin_only(view):
     @wraps(view)
     def checked(*args, **kwargs):
@@ -116,10 +126,15 @@ def login():
 @bp.post("/login")
 def log_in():
     name, next_page = request.form.get("name", ""), request.form.get("next", "")
+    attempt = start_attempt(name, request.remote_addr)
+    if attempt is None:
+        flash(_("Too many wrong passwords. Try again in %(minutes)s minutes.", minutes=WINDOW_MINUTES), "error")
+        return render_template("login.html", next=next_page, name=name), 429
     user = check_login(name, request.form.get("password", ""))
     if not user:
         flash(_("This name and password do not match."), "error")
         return render_template("login.html", next=next_page, name=name), 401
+    forgive(attempt)
     _sign_in(user)
     return redirect(_local_path(next_page))
 
@@ -138,6 +153,12 @@ def _choose(title: str, intro: str, ask_name: bool, name: str = "", status: int 
     ), status
 
 
+def _refuse_public_setup() -> None:
+    """The first account owns everything, so a visitor from the internet may not make it."""
+    if "Tailscale-Funnel-Request" in request.headers:
+        abort(_message(_("WhatToPack is not ready yet."), 403))
+
+
 def _setup_page(**kwargs):
     return _choose(
         _("Welcome"), _("Make the first account. You can invite the others afterwards."), ask_name=True, **kwargs,
@@ -146,11 +167,13 @@ def _setup_page(**kwargs):
 
 @bp.get("/setup")
 def setup():
+    _refuse_public_setup()
     return _setup_page() if needs_setup() else redirect(url_for("account.login"))
 
 
 @bp.post("/setup")
 def create_first():
+    _refuse_public_setup()
     if not needs_setup():
         return redirect(url_for("account.login"))
     name = request.form.get("name", "")
@@ -178,6 +201,9 @@ def _join_page(link, **kwargs):
     if link.user:
         intro = _("Choose a new password for %(name)s.", name=link.user.name)
         return _choose(_("New password"), intro, ask_name=False, **kwargs)
+    if not link.household:
+        intro = _("Make your account. Your household gets its own trips, people and rules.")
+        return _choose(_("Welcome"), intro, ask_name=True, **kwargs)
     return _choose(_("Welcome"), _("Make your account to see and tick off the packing lists."), ask_name=True, **kwargs)
 
 
@@ -201,8 +227,13 @@ def accept(token):
 
 def _account_page(**kwargs):
     members = User.query.filter_by(household_id=g.user.household_id).order_by(User.id).all()
+    others = []
+    if g.user.is_owner:
+        for household in Household.query.filter(Household.id != g.user.household_id).order_by(Household.id):
+            people = User.query.filter_by(household_id=household.id).order_by(User.id).all()
+            others.append({"id": household.id, "names": ", ".join(u.name for u in people)})
     return render_template(
-        "account.html", members=members, min_password=MIN_PASSWORD, link_days=LINK_DAYS, **kwargs,
+        "account.html", members=members, others=others, min_password=MIN_PASSWORD, link_days=LINK_DAYS, **kwargs,
     )
 
 
@@ -255,4 +286,36 @@ def remove_member(user_id):
     name = member.name
     remove_user(member)
     flash(_("The account of %(name)s was removed. Trips and people stay.", name=name), "success")
+    return redirect(url_for("account.account_page"))
+
+
+# Other households: only the owner of this WhatToPack, who does not see their trips.
+
+@bp.post("/account/households")
+@owner_only
+def invite_household():
+    token = create_link(None)
+    return _account_page(link=url_for("account.join", token=token, _external=True), link_for=None)
+
+
+def _get_other_household(household_id: int) -> Household:
+    return Household.query.filter(
+        Household.id == household_id, Household.id != g.user.household_id
+    ).first_or_404()
+
+
+@bp.post("/account/households/<int:household_id>/reset")
+@owner_only
+def reset_household_manager(household_id):
+    household = _get_other_household(household_id)
+    manager = User.query.filter_by(household_id=household.id, is_admin=True).first_or_404()
+    token = create_link(household.id, manager)
+    return _account_page(link=url_for("account.join", token=token, _external=True), link_for=manager.name)
+
+
+@bp.post("/account/households/<int:household_id>/remove")
+@owner_only
+def remove_other_household(household_id):
+    remove_household(_get_other_household(household_id))
+    flash(_("The household and all its trips were removed."), "success")
     return redirect(url_for("account.account_page"))

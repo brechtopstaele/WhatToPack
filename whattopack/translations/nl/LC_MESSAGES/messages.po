@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:26+0000\n"
+"POT-Creation-Date: 2026-12-26 20:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -120,8 +120,15 @@ msgstr "Deze pagina stond te lang open. Probeer het opnieuw."
 msgid "This page does not exist, or was deleted."
 msgstr "Deze pagina bestaat niet of is verwijderd."
 
+#, python-format
+msgid "Too many wrong passwords. Try again in %(minutes)s minutes."
+msgstr "Te veel foute wachtwoorden. Probeer het opnieuw over %(minutes)s minuten."
+
 msgid "This name and password do not match."
 msgstr "Deze naam en dit wachtwoord horen niet bij elkaar."
+
+msgid "WhatToPack is not ready yet."
+msgstr "WhatToPack is nog niet klaar voor gebruik."
 
 msgid "Welcome"
 msgstr "Welkom"
@@ -139,6 +146,9 @@ msgstr "Kies een nieuw wachtwoord voor %(name)s."
 msgid "New password"
 msgstr "Nieuw wachtwoord"
 
+msgid "Make your account. Your household gets its own trips, people and rules."
+msgstr "Maak je account. Je gezin krijgt eigen reizen, personen en regels."
+
 msgid "Make your account to see and tick off the packing lists."
 msgstr "Maak je account om de paklijsten te bekijken en af te vinken."
 
@@ -151,6 +161,9 @@ msgstr "Je wachtwoord is gewijzigd. Op andere toestellen moet je opnieuw inlogge
 #, python-format
 msgid "The account of %(name)s was removed. Trips and people stay."
 msgstr "Het account van %(name)s is verwijderd. Reizen en personen blijven bestaan."
+
+msgid "The household and all its trips were removed."
+msgstr "Het gezin en alle reizen ervan zijn verwijderd."
 
 msgid "Fill in a name."
 msgstr "Vul een naam in."
@@ -353,6 +366,20 @@ msgstr "Verwijderen"
 
 msgid "Invite someone to this household"
 msgstr "Iemand uitnodigen voor dit gezin"
+
+msgid "Other households"
+msgstr "Andere gezinnen"
+
+msgid "Friends get their own trips, people and rules. You do not see theirs and they do not see yours."
+msgstr ""
+"Vrienden krijgen hun eigen reizen, personen en regels. Jij ziet die van hen niet en zij zien die "
+"van jou niet."
+
+msgid "Remove this household with all its accounts and trips? This cannot be undone."
+msgstr "Dit gezin met alle accounts en reizen verwijderen? Dit kan niet ongedaan gemaakt worden."
+
+msgid "Invite another household"
+msgstr "Een ander gezin uitnodigen"
 
 msgid "Change password"
 msgstr "Wachtwoord wijzigen"

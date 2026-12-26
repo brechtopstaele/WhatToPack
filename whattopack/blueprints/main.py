@@ -16,7 +16,7 @@ from ..models import Item, Trip
 from ..services.packing import progress, structure, sync_items, visible_items
 from ..services.places import find_place
 from ..services.rules_storage import category_names, item_names
-from ..services.settings import get_weather_mode, set_weather_mode
+from ..services.settings import set_weather_on, weather_is_on
 from ..services.weather import get_trip_weather
 from .items import category_choices
 from .trip_form import FormError, TripValues, people_choices, to_int
@@ -35,8 +35,9 @@ def _locate(trip: Trip) -> None:
 
 
 def _update_weather(trip: Trip) -> None:
-    online = get_weather_mode() == "online"
-    weather = get_trip_weather(trip.latitude, trip.longitude, trip.start_date, trip.end_date, online=online)
+    weather = get_trip_weather(
+        trip.latitude, trip.longitude, trip.start_date, trip.end_date, online=weather_is_on(),
+    )
     trip.season = weather.season
     trip.temp_profile = weather.temp_profile
     trip.avg_temp_c = weather.avg_temp_c
@@ -226,11 +227,10 @@ def regenerate_trip_items(trip_id):
 
 @bp.post("/settings/weather")
 def toggle_weather():
-    if get_weather_mode() == "online":
-        set_weather_mode("offline")
+    set_weather_on(not weather_is_on())
+    if not weather_is_on():
         flash(_("Weather is off. New lists use a season estimate."), "success")
     else:
-        set_weather_mode("online")
         flash(_("Weather is on."), "success")
     return redirect(url_for("rules.rules_page"))
 

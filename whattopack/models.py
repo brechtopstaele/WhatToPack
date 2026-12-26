@@ -6,6 +6,8 @@ class Household(db.Model):
     __tablename__ = "household"
 
     id = db.Column(db.Integer, primary_key=True)
+    rules = db.Column(db.Text)  # own rules as JSON; empty: the default rules
+    weather_on = db.Column(db.Boolean, nullable=False, default=True)
 
 
 class User(db.Model):
@@ -20,20 +22,33 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     session_key = db.Column(db.String(32), nullable=False)  # a new one signs out every device
     language = db.Column(db.String(5), nullable=False)
-    is_admin = db.Column(db.Boolean, nullable=False, default=False)
+    is_admin = db.Column(db.Boolean, nullable=False, default=False)  # manages the household
+    is_owner = db.Column(db.Boolean, nullable=False, default=False)  # also invites other households
 
 
 class AccountLink(db.Model):
-    """A single-use link to join a household or, with a user, to choose a new password."""
+    """A single-use link to join a household or, with a user, to choose a new password.
+
+    Without a household it starts a new one.
+    """
     __tablename__ = "account_link"
 
     id = db.Column(db.Integer, primary_key=True)
     token_hash = db.Column(db.String(64), nullable=False, unique=True)
-    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), nullable=False)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"))
     household = db.relationship("Household")
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
     user = db.relationship("User")
     expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+
+
+class LoginAttempt(db.Model):
+    """A recent wrong password, see services/login_limit.py"""
+    __tablename__ = "login_attempt"
+
+    id = db.Column(db.Integer, primary_key=True)
+    bucket = db.Column(db.String(64), nullable=False, index=True)
+    at = db.Column(db.DateTime, nullable=False)  # UTC
 
 
 class Person(db.Model):

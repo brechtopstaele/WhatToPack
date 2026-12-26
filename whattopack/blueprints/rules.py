@@ -7,13 +7,14 @@ from flask_babel import gettext as _
 
 from ..domain.validation import RulesError
 from ..services.rules_storage import has_own_rules, load_rules, reset_rules, save_rules
+from ..services.settings import weather_is_on
 
 bp = Blueprint("rules", __name__)
 
 
 @bp.get("/rules", endpoint="rules_page")
 def rules_page():
-    return render_template("rules.html", rules=load_rules(), own_rules=has_own_rules())
+    return render_template("rules.html", rules=load_rules(), own_rules=has_own_rules(), weather_on=weather_is_on())
 
 
 @bp.post("/rules/import")

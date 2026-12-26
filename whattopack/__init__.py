@@ -18,7 +18,6 @@ from .blueprints.places import bp as places_bp
 from .blueprints.rules import bp as rules_bp
 from .extensions import db
 from .i18n import init_i18n
-from .services.settings import get_weather_mode
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
@@ -71,13 +70,11 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
 
     @app.after_request
     def add_security_headers(response):
+        # The app may be reachable from the internet, but is not meant to be found there.
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
-
-    @app.context_processor
-    def inject_globals():
-        return {"weather_mode": get_weather_mode()}
 
     return app
