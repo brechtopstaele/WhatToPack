@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:10+0000\n"
+"POT-Creation-Date: 2026-12-26 20:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -116,6 +116,9 @@ msgstr "Log opnieuw in."
 
 msgid "This page was open for too long. Please try again."
 msgstr "Deze pagina stond te lang open. Probeer het opnieuw."
+
+msgid "This page does not exist, or was deleted."
+msgstr "Deze pagina bestaat niet of is verwijderd."
 
 msgid "This name and password do not match."
 msgstr "Deze naam en dit wachtwoord horen niet bij elkaar."

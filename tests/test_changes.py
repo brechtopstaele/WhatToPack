@@ -1,5 +1,6 @@
 """Changing trips and items, and what the rules may and may not touch afterwards."""
 import sqlite3
+from datetime import date
 
 import pytest
 from flask_migrate import upgrade
@@ -67,6 +68,15 @@ def test_edited_items_are_not_added_again(client, app, trip):
     assert find(client, "tissues") is None and find(client, "tissues", "Bert")["category"] == "Baby"
 
 
+def test_deleting_an_edited_item_keeps_it_away(client, app, trip):
+    save(client, item_id(app, "toothpaste"), name="Tandpasta", category="Baby")
+    client.post("/trips/1/regenerate")
+    assert find(client, "toothpaste")["category"] == "Baby"
+    client.post(f"/api/items/{item_id(app, 'toothpaste')}/delete")
+    client.post("/trips/1/regenerate")
+    assert find(client, "toothpaste") is None
+
+
 def test_saving_an_item_unchanged_leaves_it_to_the_rules(client, app, trip):
     id_ = item_id(app, "underwear", "An")
     with app.app_context():
@@ -100,6 +110,20 @@ def test_editing_a_trip_updates_its_lists(client, app, trip):
     assert find(client, "hiking-shoes", "Bert") is None
     assert find(client, "hiking-shoes", "An")["packed"]  # already in the bag
     assert client.get("/trips/1/export").json["trip"]["name"] == "Zee"
+
+
+def test_a_trip_can_move_to_earlier_dates(client, trip):
+    today = date.today().isoformat()
+    assert f'minDate: "{today}"' in client.get("/trips/1/edit").get_data(as_text=True)
+    started = {**trip, "start_date": "2026-01-05", "end_date": "2026-01-08"}
+    client.post("/trips/1/edit", data=started)
+    assert 'minDate: "2026-01-05"' in client.get("/trips/1/edit").get_data(as_text=True)
+
+
+def test_hand_luggage_only_counts_when_flying(client, trip):
+    for transport, expected in (("plane", True), ("car", False)):
+        client.post("/trips/1/edit", data={**trip, "transport": transport, "carry_on_only": "on"})
+        assert client.get("/trips/1/export").json["trip"]["carry_on_only"] is expected
 
 
 def test_travellers_can_join_and_leave(client, app, trip):

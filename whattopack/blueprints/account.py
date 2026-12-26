@@ -75,6 +75,13 @@ def init_accounts(app: Flask) -> None:
             return jsonify({"ok": False, "error": message}), 400
         return render_template("message.html", message=message), 400
 
+    @app.errorhandler(404)
+    def missing_page(error):
+        message = _("This page does not exist, or was deleted.")
+        if _wants_json():
+            return jsonify({"ok": False, "error": message}), 404
+        return render_template("message.html", message=message), 404
+
     @app.cli.command("reset-link")
     @click.argument("name")
     def reset_link(name):

@@ -78,16 +78,13 @@ def remove_item(item: Item) -> None:
 def edit_item(item: Item, name: str, shown_name: str, category: str, quantity: int, traveller: Optional[Traveller]) -> None:
     """Change an item by hand. From then on the rules leave it alone."""
     renamed = name != shown_name
-    if renamed or traveller is not item.traveller:
-        if item.from_rules:
-            # Remember that the original was replaced, so the rules do not add it again.
-            db.session.add(Item(
-                trip_id=item.trip_id, traveller=item.traveller, rule_key=item.rule_key, name=item.name,
-                category=item.category, quantity=item.quantity, packed=False,
-                from_rules=True, edited=False, removed=True,
-            ))
-        item.from_rules = False
-    elif category != item.category:
+    if item.from_rules and (renamed or traveller is not item.traveller or category != item.category):
+        # Remember that the original was replaced, so the rules do not add it again.
+        db.session.add(Item(
+            trip_id=item.trip_id, traveller=item.traveller, rule_key=item.rule_key, name=item.name,
+            category=item.category, quantity=item.quantity, packed=False,
+            from_rules=True, edited=False, removed=True,
+        ))
         item.from_rules = False
     if renamed:
         item.rule_key = None

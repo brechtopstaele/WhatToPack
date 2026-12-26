@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Dict, List
+from urllib.parse import urlsplit
 
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import gettext as _
+from werkzeug.exceptions import HTTPException
 
 from ..access import get_trip, my_trips
 from ..domain.engine import MAX_QUANTITY
@@ -55,6 +58,7 @@ def list_trips():
 def _trip_form(values: TripValues, trip: Trip = None):
     return render_template(
         "trip_form.html", values=values, trip=trip, activities=ACTIVITIES, people=people_choices(trip),
+        first_date=min(date.today(), trip.start_date) if trip else date.today(),
     )
 
 @bp.get("/plan", endpoint="plan")
@@ -240,4 +244,11 @@ def set_language():
     if g.user:
         g.user.language = language
         db.session.commit()
-    return redirect(request.referrer or url_for("main.list_trips"))
+    # Back to the same page, unless that only exists as the answer to a form.
+    came_from = urlsplit(request.referrer or "")
+    try:
+        current_app.create_url_adapter(request).match(came_from.path, method="GET")
+    except HTTPException:
+        in_account = came_from.path.startswith("/account/")
+        return redirect(url_for("account.account_page" if in_account else "main.list_trips"))
+    return redirect(came_from.path + (f"?{came_from.query}" if came_from.query else ""))

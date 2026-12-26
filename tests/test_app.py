@@ -84,7 +84,7 @@ def test_odd_values_do_not_break_planning(client, july, changes):
 
 
 @pytest.mark.parametrize("changes", [
-    {"destination": ""}, {"start_date": ""}, {"end_date": "2020-01-01"}, {"start_date": "soon"}, {"end_date": "9999-01-01"},
+    {"destination": ""}, {"start_date": ""}, {"end_date": "2020-01-01"}, {"start_date": "soon"}, {"start_date": "0001-01-01", "end_date": "0001-01-03"}, {"end_date": "9999-01-01"},
 ])
 def test_incomplete_trips_are_refused(client, app, july, changes):
     response = client.post("/plan", data={"destination": "Gent", **july, **changes})

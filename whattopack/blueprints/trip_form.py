@@ -112,6 +112,8 @@ class TripValues:
             end: date = datetime.strptime(self.end_date, "%Y-%m-%d").date()
         except ValueError:
             raise FormError(_("These dates are not valid.")) from None
+        if start.year < 2000:
+            raise FormError(_("These dates are not valid."))
         if end < start:
             raise FormError(_("The end date must be after the start date."))
         if (end - start).days >= MAX_TRIP_DAYS:
@@ -144,7 +146,7 @@ class TripValues:
         trip.start_date, trip.end_date = start, end
         trip.stay = self.stay if self.stay in STAYS else None
         trip.transport = self.transport if self.transport in TRANSPORTS else None
-        trip.carry_on_only = self.carry_on_only
+        trip.carry_on_only = self.carry_on_only and trip.transport == "plane"  # hidden otherwise
         trip.laundry_every_n_days = to_int(self.laundry_every_n_days, DEFAULT_LAUNDRY_DAYS, 1, MAX_TRIP_DAYS)
         trip.activities = ",".join(a for a in ACTIVITIES if a in self.activities)
 

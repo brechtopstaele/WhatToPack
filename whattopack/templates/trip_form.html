@@ -95,7 +95,7 @@
     altFormat: "d/m/Y",
     dateFormat: "Y-m-d",
     locale: {{ ("nl" if language == "nl" else "default")|tojson }},
-    minDate: {{ (trip.start_date.isoformat() if trip else "today")|tojson }},
+    minDate: {{ first_date.isoformat()|tojson }},
     defaultDate: {{ ([values.start_date, values.end_date] if values.start_date and values.end_date else [])|tojson }},
     onChange: (dates, _str, fp) => {
       document.getElementById("start_date").value = dates[0] ? fp.formatDate(dates[0], "Y-m-d") : "";

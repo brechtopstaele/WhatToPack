@@ -216,3 +216,18 @@ def test_behind_https(tmp_path, monkeypatch):
     assert "Secure" in cookie and "HttpOnly" in cookie and "SameSite=Lax" in cookie
     page = post("/account/invite", "/account").get_data(as_text=True)
     assert 'value="https://pack.tail1234.ts.net/join/' in page
+
+
+def test_switching_language_after_any_page(client):
+    for url in ("/account/invite", "/account/password", "/account/members/1/reset"):
+        client.post(url, data={})
+        response = client.post("/settings/language", data={"language": "en"}, headers={"Referer": "http://localhost" + url},
+                               follow_redirects=True)
+        assert response.status_code == 200, url
+
+
+def test_missing_pages_are_friendly(client):
+    response = client.get("/trips/99")
+    assert response.status_code == 404
+    assert "Deze pagina bestaat niet" in response.get_data(as_text=True)
+    assert client.get("/api/trips/99/state").json["ok"] is False
