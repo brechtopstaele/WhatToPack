@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:34+0000\n"
+"POT-Creation-Date: 2026-12-26 20:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -47,6 +47,9 @@ msgstr "Duiken"
 
 msgid "Adult"
 msgstr "Volwassene"
+
+msgid "Teenager"
+msgstr "Tiener"
 
 msgid "Child"
 msgstr "Kind"
@@ -152,6 +155,9 @@ msgstr "Maak je account. Je gezin krijgt eigen reizen, personen en regels."
 msgid "Make your account to see and tick off the packing lists."
 msgstr "Maak je account om de paklijsten te bekijken en af te vinken."
 
+msgid "Saved. Your own list opens first."
+msgstr "Bewaard. Je eigen lijst gaat eerst open."
+
 msgid "Your current password is not right."
 msgstr "Je huidige wachtwoord klopt niet."
 
@@ -168,8 +174,23 @@ msgstr "Het gezin en alle reizen ervan zijn verwijderd."
 msgid "Fill in a name."
 msgstr "Vul een naam in."
 
+#, python-format
+msgid "%(item)s is now on the list for every trip."
+msgstr "%(item)s staat nu voor elke reis op de lijst."
+
+#, python-format
+msgid "%(item)s will not come back on the list, on any trip."
+msgstr "%(item)s komt op geen enkele reis nog op de lijst."
+
+#, python-format
+msgid "%(item)s follows the rules again."
+msgstr "%(item)s volgt opnieuw de regels."
+
 msgid "Trip and lists updated."
 msgstr "De reis en de lijsten zijn bijgewerkt."
+
+msgid "Weather and lists updated."
+msgstr "Het weer en de lijsten zijn bijgewerkt."
 
 msgid "No new weather available right now. The earlier weather was kept."
 msgstr "Er is nu geen nieuw weerbericht. Het vorige weer is behouden."
@@ -177,8 +198,8 @@ msgstr "Er is nu geen nieuw weerbericht. Het vorige weer is behouden."
 msgid "No weather available right now. The list uses a season estimate."
 msgstr "Er is nu geen weerbericht. De lijst gebruikt een schatting op basis van het seizoen."
 
-msgid "Weather and lists updated."
-msgstr "Het weer en de lijsten zijn bijgewerkt."
+msgid "All ticks were cleared. Have a good trip home!"
+msgstr "Alle vinkjes zijn gewist. Goede terugreis!"
 
 msgid "Trip deleted."
 msgstr "Reis verwijderd."
@@ -205,6 +226,15 @@ msgstr "Opgeslagen. Bestaande reizen houden hun lijsten."
 #, python-format
 msgid "%(name)s was removed. Existing trips keep their lists."
 msgstr "%(name)s is verwijderd. Bestaande reizen houden hun lijsten."
+
+msgid "Removed. New lists follow the rules again."
+msgstr "Verwijderd. Nieuwe lijsten volgen opnieuw de regels."
+
+msgid "Rule saved."
+msgstr "Regel bewaard."
+
+msgid "Rule deleted."
+msgstr "Regel verwijderd."
 
 msgid "Choose a file first."
 msgstr "Kies eerst een bestand."
@@ -233,6 +263,15 @@ msgstr "De einddatum moet na de startdatum liggen."
 
 msgid "A trip can be at most one year long."
 msgstr "Een reis kan hoogstens een jaar duren."
+
+#, python-format
+msgid ""
+"“%(place)s” was not found. Check the spelling or pick a suggestion. To use it anyway, send the "
+"form again: the list then has no real weather and nothing for travel abroad."
+msgstr ""
+"“%(place)s” is niet gevonden. Controleer de spelling of kies een suggestie. Wil je het toch "
+"gebruiken, verstuur het formulier dan nog eens: de lijst houdt dan geen rekening met het echte "
+"weer of met een reis naar het buitenland."
 
 msgid "Tick at least one person."
 msgstr "Vink minstens één persoon aan."
@@ -287,8 +326,8 @@ msgid "%(rule)s: the key is not valid or used twice."
 msgstr "%(rule)s: de sleutel is niet geldig of wordt twee keer gebruikt."
 
 #, python-format
-msgid "%(rule)s: 'for' must be \"shared\" or a list of adult, child and baby."
-msgstr "%(rule)s: 'for' moet \"shared\" zijn of een lijst met adult, child en baby."
+msgid "%(rule)s: 'for' must be \"shared\" or a list of adult, teen, child and baby."
+msgstr "%(rule)s: 'for' moet \"shared\" zijn of een lijst met adult, teen, child en baby."
 
 msgid "The category names are not valid."
 msgstr "De namen van de categorieën zijn niet geldig."
@@ -311,6 +350,70 @@ msgstr "Deze naam is al in gebruik."
 
 msgid "This link was already used."
 msgstr "Deze link is al gebruikt."
+
+msgid "Activities"
+msgstr "Activiteiten"
+
+msgid "Temperature"
+msgstr "Temperatuur"
+
+msgid "Where you stay"
+msgstr "Waar je verblijft"
+
+msgid "How you travel"
+msgstr "Hoe je reist"
+
+msgid "Season"
+msgstr "Seizoen"
+
+msgid "Abroad"
+msgstr "Buitenland"
+
+msgid "Country with other plugs"
+msgstr "Land met andere stekkers"
+
+msgid "Rainy"
+msgstr "Regenachtig"
+
+msgid "Snowy"
+msgstr "Sneeuw"
+
+msgid "Only hand luggage"
+msgstr "Alleen handbagage"
+
+msgid "Fixed number"
+msgstr "Vast aantal"
+
+msgid "One per day, plus"
+msgstr "Eén per dag, plus"
+
+msgid "One per two days, plus"
+msgstr "Eén per twee dagen, plus"
+
+msgid "One per three days, plus"
+msgstr "Eén per drie dagen, plus"
+
+msgid "Own formula"
+msgstr "Eigen formule"
+
+msgid "The conditions are not valid JSON."
+msgstr "De voorwaarden zijn geen geldige JSON."
+
+msgid "Choose a category."
+msgstr "Kies een categorie."
+
+msgid "Shared"
+msgstr "Gedeeld"
+
+msgid "own conditions"
+msgstr "eigen voorwaarden"
+
+#, python-format
+msgid "from %(days)s days"
+msgstr "vanaf %(days)s dagen"
+
+msgid "always"
+msgstr "altijd"
 
 #, python-format
 msgid "%(temp)s °C average"
@@ -342,6 +445,18 @@ msgstr ""
 
 msgid "Link"
 msgstr "Link"
+
+msgid "On trips I am"
+msgstr "Op reis ben ik"
+
+msgid "Not on the list"
+msgstr "Niet in de lijst"
+
+msgid "Same name as my account"
+msgstr "Zelfde naam als mijn account"
+
+msgid "Save"
+msgstr "Opslaan"
 
 msgid "Sign out"
 msgstr "Uitloggen"
@@ -391,9 +506,6 @@ msgstr "Huidig wachtwoord"
 msgid "New password (at least %(count)s characters)"
 msgstr "Nieuw wachtwoord (minstens %(count)s tekens)"
 
-msgid "Save"
-msgstr "Opslaan"
-
 msgid "Trips"
 msgstr "Reizen"
 
@@ -425,11 +537,36 @@ msgstr "Categorie"
 msgid "List"
 msgstr "Lijst"
 
-msgid "Shared"
-msgstr "Gedeeld"
+msgid "Pack at the last minute"
+msgstr "Op het laatste moment inpakken"
 
 msgid "Cancel"
 msgstr "Annuleren"
+
+msgid "On other trips"
+msgstr "Op andere reizen"
+
+msgid "This is on the list for every trip."
+msgstr "Dit staat voor elke reis op de lijst."
+
+msgid "The rules decide when this is on the list."
+msgstr "De regels bepalen wanneer dit op de lijst staat."
+
+msgid "This is only on the list for this trip."
+msgstr "Dit staat alleen voor deze reis op de lijst."
+
+#, python-format
+msgid "Your choice only counts for %(name)s."
+msgstr "Je keuze geldt alleen voor %(name)s."
+
+msgid "No longer always"
+msgstr "Niet meer altijd"
+
+msgid "Always take this"
+msgstr "Altijd meenemen"
+
+msgid "Never take this"
+msgstr "Nooit meenemen"
 
 msgid "Sign in"
 msgstr "Inloggen"
@@ -460,6 +597,86 @@ msgstr "Iemand toevoegen"
 msgid "Add"
 msgstr "Toevoegen"
 
+msgid "Always or never"
+msgstr "Altijd of nooit"
+
+msgid ""
+"What someone always or never takes along, on every new list. You can also choose this for an item"
+" on a trip."
+msgstr ""
+"Wat iemand altijd of nooit meeneemt, op elke nieuwe lijst. Je kunt dit ook kiezen bij een item "
+"van een reis."
+
+msgid "Always"
+msgstr "Altijd"
+
+msgid "Never"
+msgstr "Nooit"
+
+msgid "Always take along"
+msgstr "Altijd meenemen"
+
+msgid "Add an item"
+msgstr "Iets toevoegen"
+
+msgid "Edit rule"
+msgstr "Regel wijzigen"
+
+msgid "New rule"
+msgstr "Nieuwe regel"
+
+msgid "Name in Dutch"
+msgstr "Naam in het Nederlands"
+
+msgid "Name in English (optional)"
+msgstr "Naam in het Engels (optioneel)"
+
+msgid "For whom?"
+msgstr "Voor wie?"
+
+msgid "Nobody ticked: it goes on the shared list."
+msgstr "Niemand aangevinkt: het komt op de gedeelde lijst."
+
+msgid "How many?"
+msgstr "Hoeveel?"
+
+msgid "Days count up to the next laundry."
+msgstr "Dagen tellen tot de volgende wasbeurt."
+
+msgid "When?"
+msgstr "Wanneer?"
+
+msgid ""
+"This rule has conditions that do not fit in the form. You can change the text, or empty it to "
+"make the rule always count."
+msgstr ""
+"Deze regel heeft voorwaarden die niet in het formulier passen. Je kunt de tekst wijzigen, of "
+"leegmaken om de regel altijd te laten gelden."
+
+msgid "Nothing ticked: always."
+msgstr "Niets aangevinkt: altijd."
+
+msgid "Other"
+msgstr "Andere"
+
+msgid "Trips of at least this many days"
+msgstr "Reizen van minstens zoveel dagen"
+
+msgid "If you chose from several groups"
+msgstr "Als je uit meerdere groepen koos"
+
+msgid "One of them is enough"
+msgstr "Eén ervan volstaat"
+
+msgid "All of them must be true"
+msgstr "Alles moet kloppen"
+
+msgid "Delete this rule?"
+msgstr "Deze regel verwijderen?"
+
+msgid "Delete rule"
+msgstr "Regel verwijderen"
+
 msgid "Weather"
 msgstr "Weer"
 
@@ -488,8 +705,11 @@ msgstr "Je gebruikt je eigen regels (%(count)s)."
 msgid "You are using the default rules (%(count)s)."
 msgstr "Je gebruikt de standaardregels (%(count)s)."
 
-msgid "Export them, change the file and import it again to use your own."
-msgstr "Exporteer ze, pas het bestand aan en importeer het opnieuw om je eigen regels te gebruiken."
+msgid "Changes count for new trips, and for a trip when you update it with the rules."
+msgstr "Wijzigingen gelden voor nieuwe reizen, en voor een reis als je die bijwerkt met de regels."
+
+msgid "All rules in one file"
+msgstr "Alle regels in één bestand"
 
 msgid "Export current rules"
 msgstr "Huidige regels exporteren"
@@ -506,32 +726,8 @@ msgstr "Je eigen regels verwijderen en de standaardregels gebruiken?"
 msgid "Reset to default rules"
 msgstr "Terug naar de standaardregels"
 
-msgid "Show the rules"
-msgstr "Toon de regels"
-
-msgid "packed"
-msgstr "ingepakt"
-
-msgid "Edit trip"
-msgstr "Reis wijzigen"
-
-msgid "Refresh weather"
-msgstr "Weer vernieuwen"
-
-msgid "Regenerate from rules"
-msgstr "Bijwerken met de regels"
-
-msgid "Delete this trip and its lists?"
-msgstr "Deze reis en alle lijsten verwijderen?"
-
-msgid "Delete trip"
-msgstr "Reis verwijderen"
-
 msgid "Packing list"
 msgstr "Paklijst"
-
-msgid "Packing lists"
-msgstr "Paklijsten"
 
 msgid "Mark all packed"
 msgstr "Alles ingepakt"
@@ -548,23 +744,103 @@ msgstr "Meer"
 msgid "Edit"
 msgstr "Wijzigen"
 
-msgid "Add an item"
-msgstr "Iets toevoegen"
+msgid "trip home"
+msgstr "terugreis"
 
-msgid "Import or export"
-msgstr "Importeren of exporteren"
+msgid ""
+"This destination was not found on the map, so the list has no real weather and nothing for travel"
+" abroad."
+msgstr ""
+"Deze bestemming is niet gevonden op de kaart. De lijst houdt dus geen rekening met het echte weer"
+" of met een reis naar het buitenland."
+
+msgid "Change the destination"
+msgstr "Bestemming wijzigen"
+
+#, python-format
+msgid "The lists changed (%(count)s)"
+msgstr "De lijsten zijn gewijzigd (%(count)s)"
+
+msgid "Added:"
+msgstr "Toegevoegd:"
+
+msgid "No longer needed:"
+msgstr "Niet meer nodig:"
+
+msgid "Other quantity:"
+msgstr "Ander aantal:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "packed"
+msgstr "ingepakt"
+
+msgid "No connection. Your ticks are kept on this device and sent later."
+msgstr "Geen verbinding. Je vinkjes blijven op dit toestel bewaard en worden later verstuurd."
+
+msgid "Edit trip"
+msgstr "Reis wijzigen"
+
+msgid "Pack to go home"
+msgstr "Inpakken voor de terugreis"
+
+msgid "Clear all ticks, to pack for the trip home?"
+msgstr "Alle vinkjes wissen, om in te pakken voor de terugreis?"
+
+msgid "Copy trip"
+msgstr "Reis kopiëren"
+
+msgid "Refresh weather"
+msgstr "Weer vernieuwen"
+
+msgid "Regenerate from rules"
+msgstr "Bijwerken met de regels"
+
+msgid "Print"
+msgstr "Afdrukken"
 
 msgid "Export"
 msgstr "Exporteren"
 
+msgid "Delete trip"
+msgstr "Reis verwijderen"
+
+msgid "Delete this trip and its lists?"
+msgstr "Deze reis en alle lijsten verwijderen?"
+
 msgid "Import"
 msgstr "Importeren"
+
+msgid "Packing lists"
+msgstr "Paklijsten"
+
+msgid "Hide what is packed"
+msgstr "Verberg wat ingepakt is"
+
+msgid "At the last minute"
+msgstr "Op het laatste moment"
+
+msgid "On every trip"
+msgstr "Op elke reis"
 
 msgid "That did not work. Please try again."
 msgstr "Dat is niet gelukt. Probeer het opnieuw."
 
-msgid "Delete this item?"
-msgstr "Dit item verwijderen?"
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+msgid "Deleted."
+msgstr "Verwijderd."
+
+msgid "Never on this list"
+msgstr "Nooit op deze lijst"
+
+msgid "It will not come back on this list, on any trip."
+msgstr "Het komt op geen enkele reis nog op deze lijst."
+
+msgid "All ticked."
+msgstr "Alles aangevinkt."
 
 msgid "The import failed. Is this a list exported from WhatToPack?"
 msgstr "Het importeren is mislukt. Is dit een lijst uit WhatToPack?"
@@ -574,6 +850,9 @@ msgstr "Een reis plannen"
 
 msgid "Plan your trip"
 msgstr "Plan je reis"
+
+msgid "A copy of an earlier trip. Items you added, changed or removed by hand come along."
+msgstr "Een kopie van een eerdere reis. Wat je zelf toevoegde, wijzigde of verwijderde, gaat mee."
 
 msgid "Trip name (optional)"
 msgstr "Naam van de reis (optioneel)"
@@ -611,9 +890,6 @@ msgstr "Alleen handbagage"
 msgid "Days between laundry"
 msgstr "Dagen tussen twee wasbeurten"
 
-msgid "Activities"
-msgstr "Activiteiten"
-
 msgid "The lists are updated to match. Items you packed, added or changed stay as they are."
 msgstr "De lijsten worden aangepast. Wat je hebt ingepakt, toegevoegd of gewijzigd, blijft zoals het is."
 
@@ -626,11 +902,12 @@ msgstr "Paklijst maken"
 msgid "Your trips"
 msgstr "Je reizen"
 
-msgid "No trips yet."
-msgstr "Nog geen reizen."
+msgid "No trips planned."
+msgstr "Geen reizen gepland."
 
-msgid "Plan your first trip"
-msgstr "Plan je eerste reis"
+#, python-format
+msgid "Past trips (%(count)s)"
+msgstr "Voorbije reizen (%(count)s)"
 
 msgid "How it works"
 msgstr "Hoe het werkt"

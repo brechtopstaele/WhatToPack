@@ -12,6 +12,7 @@ from flask import (
 from flask_babel import gettext as _
 from flask_wtf.csrf import CSRFError
 
+from ..access import get_person, my_people, own_person
 from ..extensions import db
 from ..i18n import current_language
 from ..models import Household, User
@@ -26,7 +27,7 @@ bp = Blueprint("account", __name__)
 # Everything else needs an account.
 PUBLIC_ENDPOINTS = {
     "static", "main.set_language", "account.login", "account.log_in", "account.setup", "account.create_first",
-    "account.join", "account.accept",
+    "account.join", "account.accept", "main.service_worker",
 }
 
 
@@ -233,7 +234,7 @@ def _account_page(**kwargs):
             people = User.query.filter_by(household_id=household.id).order_by(User.id).all()
             others.append({"id": household.id, "names": ", ".join(u.name for u in people)})
     return render_template(
-        "account.html", members=members, others=others, min_password=MIN_PASSWORD, link_days=LINK_DAYS, **kwargs,
+        "account.html", people=my_people().all(), me=own_person(), members=members, others=others, min_password=MIN_PASSWORD, link_days=LINK_DAYS, **kwargs,
     )
 
 
@@ -244,6 +245,15 @@ def _get_member(user_id: int) -> User:
 @bp.get("/account")
 def account_page():
     return _account_page()
+
+
+@bp.post("/account/person")
+def choose_person():
+    person_id = request.form.get("person_id", type=int)
+    g.user.person_id = get_person(person_id).id if person_id else None
+    db.session.commit()
+    flash(_("Saved. Your own list opens first."), "success")
+    return redirect(url_for("account.account_page"))
 
 
 @bp.post("/account/password")

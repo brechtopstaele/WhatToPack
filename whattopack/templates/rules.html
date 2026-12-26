@@ -24,8 +24,22 @@
     {% else %}
       {{ _("You are using the default rules (%(count)s).", count=rules["items"]|length) }}
     {% endif %}
-    {{ _("Export them, change the file and import it again to use your own.") }}
+    {{ _("Changes count for new trips, and for a trip when you update it with the rules.") }}
   </p>
+  <p><a class="btn" href="{{ url_for('rules.new_rule') }}">{{ _("New rule") }}</a></p>
+  {% for title, group in groups %}
+    <details class="rules">
+      <summary>{{ title }} ({{ group|length }})</summary>
+      <ul>
+        {% for rule in group %}
+          <li><a href="{{ url_for('rules.edit_rule', key=rule.key) }}">{{ rule.name }}</a><br /><span class="hint">{{ rule.when }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>{{ _("All rules in one file") }}</h2>
   <p><a class="btn" href="{{ url_for('rules.export_rules') }}">{{ _("Export current rules") }}</a></p>
   <form method="post" action="{{ url_for('rules.import_rules') }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -38,9 +52,5 @@
       <p><button class="btn">{{ _("Reset to default rules") }}</button></p>
     </form>
   {% endif %}
-  <details>
-    <summary>{{ _("Show the rules") }}</summary>
-    <pre>{{ rules | tojson(indent=2) }}</pre>
-  </details>
 </section>
 {% endblock %}

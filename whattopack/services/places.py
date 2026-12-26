@@ -61,12 +61,3 @@ def search_places(query: str, language: str) -> List[Dict[str, Any]]:
         _cache.pop(next(iter(_cache)), None)
     _cache[key] = (time.monotonic(), places)
     return places
-
-
-def find_place(query: str, language: str) -> Optional[Dict[str, Any]]:
-    """The best match for a typed place name, or None."""
-    try:
-        places = search_places(query, language)
-    except PlaceSearchError:
-        return None
-    return places[0] if places else None

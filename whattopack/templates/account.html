@@ -11,6 +11,17 @@
 
 <section class="card">
   <h2>{{ g.user.name }}</h2>
+  {% if people %}
+    <form class="person" method="post" action="{{ url_for('account.choose_person') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label for="person_id">{{ _("On trips I am") }}</label>
+      <select id="person_id" name="person_id">
+        <option value="">{{ _("Not on the list") if not me else _("Same name as my account") }}</option>
+        {% for person in people %}<option value="{{ person.id }}"{% if me and person.id == me.id %} selected{% endif %}>{{ person.name }}</option>{% endfor %}
+      </select>
+      <button class="btn">{{ _("Save") }}</button>
+    </form>
+  {% endif %}
   <form method="post" action="{{ url_for('account.log_out') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <button class="btn">{{ _("Sign out") }}</button>

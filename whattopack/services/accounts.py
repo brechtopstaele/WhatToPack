@@ -12,7 +12,7 @@ from sqlalchemy import func
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import AccountLink, Household, Person, Trip, User
+from ..models import AccountLink, Household, Person, Preference, Trip, User
 from .earlier_files import read_earlier_files
 
 LINK_DAYS = 7
@@ -127,7 +127,7 @@ def remove_household(household: Household) -> None:
     for trip in Trip.query.filter_by(household_id=household.id):
         db.session.delete(trip)  # with its lists
     db.session.flush()
-    for model in (Person, AccountLink, User):
+    for model in (Preference, AccountLink, User, Person):
         model.query.filter_by(household_id=household.id).delete()
     db.session.delete(household)
     db.session.commit()

@@ -23,6 +23,7 @@ class PackingItem:
     category: str
     quantity: int
     traveller: Optional[Traveller] = None  # None: the shared list
+    last_minute: bool = False
 
 
 class SafeExprEvaluator:
@@ -147,6 +148,7 @@ class RuleEngine:
     def __init__(self, rules: dict, home_country: str):
         self.rules = rules
         self.home_country = home_country
+        self.knows_teens = any("teen" in r.get("for", SHARED) for r in rules.get("items", []))
         self.evalr = SafeExprEvaluator()
 
     def compute(self, trip: Trip) -> List[PackingItem]:
@@ -185,6 +187,7 @@ class RuleEngine:
                 for traveller in self._lists_for(rule, trip):
                     out.append(PackingItem(
                         rule.get("key"), rule["name"], rule["category"], max(floor_min, qty), traveller,
+                        rule.get("last_minute") is True,
                     ))
 
         if post.get("merge_duplicates", True):
@@ -197,12 +200,17 @@ class RuleEngine:
             out = list(merged.values())
         return out
 
-    @staticmethod
-    def _lists_for(rule: dict, trip: Trip) -> List[Optional[Traveller]]:
+    def _kind(self, traveller: Traveller) -> str:
+        # Rules written before there were teenagers treat them as children.
+        if traveller.kind == "teen" and not self.knows_teens:
+            return "child"
+        return traveller.kind
+
+    def _lists_for(self, rule: dict, trip: Trip) -> List[Optional[Traveller]]:
         """The travellers who get this item; [None] is the shared list."""
         audience = rule.get("for", SHARED)
         if audience == SHARED:
             return [None]
         if not trip.travellers:  # nobody named: one list for one adult
             return [None] if "adult" in audience else []
-        return [t for t in trip.travellers if t.kind in audience]
+        return [t for t in trip.travellers if self._kind(t) in audience]

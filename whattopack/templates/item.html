@@ -24,10 +24,31 @@
         {% endfor %}
       </select>
     {% endif %}
+    <label class="checkbox-item"><input type="checkbox" name="last_minute" value="1"{% if item.last_minute %} checked{% endif %} /> {{ _("Pack at the last minute") }}</label>
     <div class="actions">
       <button class="btn btn-primary">{{ _("Save") }}</button>
       <a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}">{{ _("Cancel") }}</a>
     </div>
   </form>
 </section>
+{% if can_prefer %}
+<section class="card">
+  <h3>{{ _("On other trips") }}</h3>
+  <p>
+    {% if preference and preference.kind == "always" %}{{ _("This is on the list for every trip.") }}
+    {% elif item.from_rules %}{{ _("The rules decide when this is on the list.") }}
+    {% else %}{{ _("This is only on the list for this trip.") }}{% endif %}
+    {% if item.traveller %}{{ _("Your choice only counts for %(name)s.", name=item.traveller.name) }}{% endif %}
+  </p>
+  <form class="actions trip-actions" method="post" action="{{ url_for('items.set_preference', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    {% if preference and preference.kind == "always" %}
+      <button class="btn" name="kind" value="">{{ _("No longer always") }}</button>
+    {% else %}
+      <button class="btn" name="kind" value="always">{{ _("Always take this") }}</button>
+    {% endif %}
+    {% if item.rule_key %}<button class="btn" name="kind" value="never">{{ _("Never take this") }}</button>{% endif %}
+  </form>
+</section>
+{% endif %}
 {% endblock %}

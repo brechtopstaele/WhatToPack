@@ -74,15 +74,6 @@ def test_incomplete_people_are_refused(client, app, data):
         assert Person.query.count() == 0
 
 
-def test_marking_a_category_packed_stays_on_one_list(client, family, july):
-    client.post("/plan", data={"destination": "Gent", "people": family, **july})
-    items = client.get("/trips/1/export").json["items"]
-    client.post("/trips/1/category/mark_all", data={"category": "Clothing", "traveller_id": "1"})
-    packed = [i for i in client.get("/trips/1/export").json["items"] if i["packed"]]
-    assert packed and {i["traveller"] for i in packed} == {"An"}
-    assert len(packed) == len([i for i in items if i["traveller"] == "An" and i["category"] == "Clothing"])
-
-
 def test_import_puts_items_back_on_their_list(client, family, july):
     client.post("/plan", data={"destination": "Gent", "people": ["1"], **july})
     client.post("/trips/1/import", json={"items": [

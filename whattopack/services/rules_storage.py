@@ -1,6 +1,7 @@
 """The default rules shipped with the app, and a household's own rules that replace them."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from functools import lru_cache
@@ -35,11 +36,26 @@ def _parse(text: Optional[str]) -> Optional[Dict[str, Any]]:
     try:
         data = json.loads(text)
         validate_rules(data)
+        _add_keys(data)
     except (RulesError, ValueError, RecursionError) as exc:
         # Includes the empty file that earlier versions created by themselves.
         log.warning("Ignoring the rules of household %s: %s", g.user.household_id, exc)
         return None
     return data
+
+
+def _add_keys(data: Dict[str, Any]) -> None:
+    """Give rules without a key one that stays the same, so items and preferences can refer to it."""
+    used = {rule["key"] for rule in data["items"] if rule.get("key")}
+    for rule in data["items"]:
+        if not rule.get("key"):
+            text = json.dumps([rule["name"], rule["category"], rule.get("conditions")], sort_keys=True)
+            key = base = "rule-" + hashlib.sha256(text.encode()).hexdigest()[:12]
+            number = 2
+            while key in used:
+                key, number = f"{base}-{number}", number + 1
+            rule["key"] = key
+            used.add(key)
 
 
 def _store(text: Optional[str]) -> None:
@@ -59,6 +75,7 @@ def load_rules() -> Dict[str, Any]:
 def save_rules(data: Dict[str, Any]) -> None:
     """Check and store the household's own rules. Raises RulesError and keeps the old ones if faulty."""
     validate_rules(data)
+    _add_keys(data)
     _store(json.dumps(data, ensure_ascii=False))
 
 

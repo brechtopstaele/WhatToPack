@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 
 from ..access import get_item, get_trip
@@ -8,7 +8,8 @@ from ..domain.engine import MAX_QUANTITY
 from ..extensions import db
 from ..i18n import localized
 from ..models import Item, Trip
-from ..services.packing import edit_item, progress, remove_item, structure, visible_items
+from ..services.packing import edit_item, progress, structure, visible_items
+from ..services.preferences import ALWAYS, NEVER, always, can_have, current, forget, never
 from ..services.rules_storage import category_names, item_names, load_rules
 from .trip_form import to_int
 
@@ -38,6 +39,7 @@ def _read_form(trip: Trip) -> dict:
         "name": (request.form.get("name") or "").strip()[:180],
         "category": category if category in category_choices(trip) else DEFAULT_CATEGORY,
         "quantity": to_int(request.form.get("quantity"), 1, 1, MAX_QUANTITY),
+        "last_minute": bool(request.form.get("last_minute")),
         # Someone who is not on this trip: the shared list.
         "traveller": next((t for t in trip.travellers if t.id == traveller_id), None),
     }
@@ -55,7 +57,10 @@ def add_item(trip_id):
     if not values["name"]:
         flash(_("Fill in a name."), "error")
     else:
-        db.session.add(Item(trip_id=trip.id, packed=False, from_rules=False, **values))
+        item = Item(trip=trip, packed=False, from_rules=False, **values)
+        db.session.add(item)
+        if request.form.get("always") and can_have(item.traveller):
+            always(item)
         db.session.commit()
     return _to_list(trip, values["traveller"])
 
@@ -65,6 +70,7 @@ def edit_page(item_id):
     item = get_item(item_id)
     return render_template(
         "item.html", item=item, trip=item.trip, name=item_label(item), categories=category_choices(item.trip),
+        can_prefer=can_have(item.traveller), preference=current(item),
     )
 
 
@@ -78,6 +84,26 @@ def save_item(item_id):
     edit_item(item, shown_name=item_label(item), **values)
     db.session.commit()
     return _to_list(item.trip, values["traveller"])
+
+
+@bp.post("/items/<int:item_id>/preference")
+def set_preference(item_id):
+    item = get_item(item_id)
+    if not can_have(item.traveller):
+        abort(400)
+    label, trip, traveller = item_label(item), item.trip, item.traveller
+    kind = request.form.get("kind")
+    if kind == ALWAYS:
+        always(item)
+        flash(_("%(item)s is now on the list for every trip.", item=label), "success")
+    elif kind == NEVER:
+        never(item)
+        flash(_("%(item)s will not come back on the list, on any trip.", item=label), "success")
+    else:
+        forget(item)
+        flash(_("%(item)s follows the rules again.", item=label), "success")
+    db.session.commit()
+    return _to_list(trip, traveller)
 
 
 # JSON endpoints for the buttons on the trip page
@@ -109,18 +135,41 @@ def api_set_qty(item_id):
 def api_delete_item(item_id):
     item = get_item(item_id)
     trip = item.trip
-    remove_item(item)
+    item.removed = True  # kept, so it can be restored and the rules do not add it again
     db.session.commit()
-    return jsonify({
-        "ok": True, "item_id": item_id, "deleted": True, "progress": progress(trip.id), "structure": structure(trip),
-    })
+    return jsonify({"ok": True, "item_id": item_id, "progress": progress(trip.id), "structure": structure(trip)})
 
 
-@bp.post("/trips/<int:trip_id>/category/mark_all")
-def mark_category_packed(trip_id):
+@bp.post("/api/items/<int:item_id>/restore")
+def api_restore_item(item_id):
+    item = get_item(item_id, removed=True)
+    item.removed = False
+    db.session.commit()
+    return jsonify({"ok": True, "progress": progress(item.trip_id), "structure": structure(item.trip)})
+
+
+@bp.post("/api/items/<int:item_id>/never")
+def api_never(item_id):
+    """The button that appears after deleting an item."""
+    item = get_item(item_id, removed=True)
+    if not can_have(item.traveller):
+        abort(400)
+    never(item)
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@bp.post("/api/trips/<int:trip_id>/packed")
+def api_set_packed(trip_id):
+    """Tick or untick several items. Answers which ones changed, so that can be undone."""
     trip = get_trip(trip_id)
-    traveller_id = request.form.get("traveller_id", type=int)
-    items = visible_items(trip.id).filter_by(traveller_id=traveller_id)
-    items.filter_by(category=request.form.get("category")).update({Item.packed: True})
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    ids, packed = data.get("ids"), data.get("packed")
+    if not isinstance(ids, list) or not all(type(i) is int for i in ids) or not isinstance(packed, bool):
+        return jsonify({"ok": False}), 400
+    changed = [i for i in visible_items(trip.id) if i.id in set(ids) and bool(i.packed) != packed]
+    for item in changed:
+        item.packed = packed
     db.session.commit()
-    return _to_list(trip, next((t for t in trip.travellers if t.id == traveller_id), None))
+    return jsonify({"ok": True, "changed": [i.id for i in changed], "progress": progress(trip.id)})
