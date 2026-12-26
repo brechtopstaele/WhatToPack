@@ -10,21 +10,24 @@
     {% if trip.transport %}<span class="badge">{{ transport_names.get(trip.transport, "?") }}</span>{% endif %}
     {% include "_weather.html" %}
   </p>
-  <form method="post" action="{{ url_for('main.refresh_weather', trip_id=trip.id) }}">
-    <p><button class="btn">{{ _("Refresh weather") }}</button></p>
-  </form>
 
-  <!-- Progress bar + packed count -->
-  <div class="progress"><div id="progressBarFill"></div></div>
-  <div id="progressText" class="muted">{{ packed }} / {{ total }} {{ _("packed") }}</div>
+  <div class="progress" role="progressbar" aria-labelledby="progressText"
+       aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ packed }}">
+    <div id="progressBarFill" style="width: {{ (100 * packed / total)|round|int if total else 0 }}%"></div>
+  </div>
+  <p id="progressText">{{ packed }} / {{ total }} {{ _("packed") }}</p>
 
-  <!-- Regenerate from rules -->
-  <div class="row">
+  <div class="actions trip-actions">
+    <a class="btn" href="{{ url_for('main.edit_trip', trip_id=trip.id) }}">{{ _("Edit trip") }}</a>
+    <form method="post" action="{{ url_for('main.refresh_weather', trip_id=trip.id) }}">
+      <button class="btn">{{ _("Refresh weather") }}</button>
+    </form>
     <form method="post" action="{{ url_for('main.regenerate_trip_items', trip_id=trip.id) }}">
-      <label>
-        <input type="checkbox" name="replace" checked /> {{ _("Replace existing items") }}
-      </label>
-      <button class="btn btn-primary" type="submit">{{ _("Regenerate from rules") }}</button>
+      <button class="btn">{{ _("Regenerate from rules") }}</button>
+    </form>
+    <form method="post" action="{{ url_for('main.delete_trip', trip_id=trip.id) }}"
+          onsubmit="return confirm({{ _('Delete this trip and its lists?')|tojson|forceescape }})">
+      <button class="btn">{{ _("Delete trip") }}</button>
     </form>
   </div>
 </section>
@@ -51,12 +54,10 @@
 
   {% for cat, items in list.grouped.items() %}
     {% if items %}
-      <h4>
+      <h4 class="category">
         <span>{{ category_label(cat) }}</span>
 
-        <!-- This category-wide action still posts to server (optional).
-             You could also convert it to fetch if you add an /api endpoint. -->
-        <form method="post" action="{{ url_for('main.mark_category_packed', trip_id=trip.id) }}">
+        <form method="post" action="{{ url_for('items.mark_category_packed', trip_id=trip.id) }}">
           <input type="hidden" name="category" value="{{ cat }}" />
           {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
           <button class="btn">{{ _("Mark all packed") }}</button>
@@ -65,31 +66,36 @@
 
       <div class="list">
         {% for i in items %}
-          <!-- Each row carries its item id in data attributes -->
           <div class="item{% if i.packed %} is-packed{% endif %}" id="item-{{ i.id }}" data-item-id="{{ i.id }}">
-            <!-- Toggle packed (AJAX) -->
-            <button class="btn toggle-packed" title="{{ _('Packed or not') }}">{{ "✓" if i.packed else "☐" }}</button>
-
-            <div>
+            <button class="btn toggle-packed" aria-pressed="{{ 'true' if i.packed else 'false' }}"
+                    title="{{ _('Packed or not') }}" aria-label="{{ _('Packed or not') }}: {{ item_label(i) }}">{{ "✓" if i.packed else "☐" }}</button>
+            <div class="item-text">
               <strong class="item-name">{{ item_label(i) }}</strong>
-              <div class="muted">×<span class="item-qty">{{ i.quantity }}</span></div>
+              <div>×<span class="item-qty">{{ i.quantity }}</span></div>
             </div>
-
-            <span class="badge">{{ category_label(i.category) }}</span>
-
             <div class="right">
-              <!-- Quantity -/+ (AJAX) -->
-              <button class="btn qty-dec" title="{{ _('Fewer') }}">−</button>
-              <button class="btn qty-inc" title="{{ _('More') }}">+</button>
-
-              <!-- Delete (AJAX) -->
-              <button class="btn btn-danger delete-item" title="{{ _('Delete') }}">{{ _("Delete") }}</button>
+              <button class="btn qty-dec" title="{{ _('Fewer') }}" aria-label="{{ _('Fewer') }}">−</button>
+              <button class="btn qty-inc" title="{{ _('More') }}" aria-label="{{ _('More') }}">+</button>
+              <a class="btn" href="{{ url_for('items.edit_page', item_id=i.id) }}" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}: {{ item_label(i) }}">✎</a>
+              <button class="btn btn-danger delete-item" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}: {{ item_label(i) }}">✕</button>
             </div>
           </div>
         {% endfor %}
       </div>
     {% endif %}
   {% endfor %}
+
+  <form class="add-item" method="post" action="{{ url_for('items.add_item', trip_id=trip.id) }}">
+    {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
+    <input name="name" type="text" maxlength="180" required placeholder="{{ _('Add an item') }}" aria-label="{{ _('Add an item') }}" autocomplete="off" />
+    <input class="quantity" name="quantity" type="number" min="1" max="999" value="1" aria-label="{{ _('Quantity') }}" />
+    <select name="category" aria-label="{{ _('Category') }}">
+      {% for key, label in categories.items() %}
+        <option value="{{ key }}"{% if key == "Misc" %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn">{{ _("Add") }}</button>
+  </form>
 </details>
 {% endfor %}
 
@@ -121,6 +127,8 @@
   function updateProgress(packed, total) {
     const pct = total ? Math.round((packed / total) * 100) : 0;
     if (progressBarFill) progressBarFill.style.width = pct + "%";
+    progressBarFill?.parentElement.setAttribute("aria-valuenow", packed);
+    progressBarFill?.parentElement.setAttribute("aria-valuemax", total);
     if (progressText) progressText.textContent = `${packed} / ${total} ${text.packed}`;
     document.querySelectorAll("[data-list]").forEach((list) => {
       const count = `${list.querySelectorAll(".item.is-packed").length}/${list.querySelectorAll(".item").length}`;
@@ -156,6 +164,7 @@
         // Update icon ✓ / ☐ and row style
         btn.textContent = data.packed ? "✓" : "☐";
         row.classList.toggle("is-packed", data.packed);
+        btn.setAttribute("aria-pressed", data.packed);
         // Update progress
         if (data.progress) updateProgress(data.progress.packed, data.progress.total);
       } catch (err) {

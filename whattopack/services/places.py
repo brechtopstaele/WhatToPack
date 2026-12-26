@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -9,7 +10,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-SEARCH_URL = "https://geocoding-api.open-meteo.com/v1/search"
+SEARCH_URL = os.environ.get("OPEN_METEO_SEARCH_URL", "https://geocoding-api.open-meteo.com/v1/search")
 TIMEOUT = 6
 MIN_CHARS = 2
 CACHE_SECONDS = 24 * 3600

@@ -74,3 +74,8 @@ class Item(db.Model):
     category = db.Column(db.String(80), default="Misc", index=True)
     quantity = db.Column(db.Integer, default=1)
     packed = db.Column(db.Boolean, default=False, index=True)
+
+    # How the item relates to the rules, see services/packing.py
+    from_rules = db.Column(db.Boolean, nullable=False, default=False)  # else added or changed by hand
+    edited = db.Column(db.Boolean, nullable=False, default=False)      # quantity set by hand
+    removed = db.Column(db.Boolean, nullable=False, default=False)     # deleted; stays away

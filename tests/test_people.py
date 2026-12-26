@@ -41,7 +41,7 @@ def test_family_trip_gives_a_list_each_and_a_shared_one(client, family, july):
 def test_only_ticked_people_come_along(client, family, july):
     client.post("/plan", data={"destination": "Gent", "people": ["2"], **july})
     assert set(lists(client)) == {None, "Bert"}
-    assert client.post("/plan", data={"destination": "Gent", **july}).location.endswith("/plan")
+    assert client.post("/plan", data={"destination": "Gent", **july}).status_code == 400
 
 
 def test_without_people_there_is_one_adult_list(client, july):
@@ -57,7 +57,7 @@ def test_changing_people_leaves_past_trips_alone(client, app, family, july):
     client.post("/people/4", data={"name": "Dina", "kind": "child"})
     client.post("/people/3/delete")
     assert lists(client) == before
-    client.post("/trips/1/regenerate", data={"replace": "on"})
+    client.post("/trips/1/regenerate", data={})
     assert lists(client) == before
     client.post("/plan", data={"destination": "Gent", "people": ["4"], **july})
     assert "nappies" not in lists(client, 2)["Dina"]

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 19:53+0000\n"
+"POT-Creation-Date: 2026-12-26 20:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -111,20 +111,11 @@ msgstr "Typisch weer (vorig jaar)"
 msgid "Season estimate"
 msgstr "Schatting op basis van het seizoen"
 
-msgid "Destination and both dates are required."
-msgstr "Vul een bestemming en beide datums in."
+msgid "Fill in a name."
+msgstr "Vul een naam in."
 
-msgid "These dates are not valid."
-msgstr "Deze datums zijn niet geldig."
-
-msgid "The end date must be after the start date."
-msgstr "De einddatum moet na de startdatum liggen."
-
-msgid "A trip can be at most one year long."
-msgstr "Een reis kan hoogstens een jaar duren."
-
-msgid "Tick at least one person."
-msgstr "Vink minstens één persoon aan."
+msgid "Trip and lists updated."
+msgstr "De reis en de lijsten zijn bijgewerkt."
 
 msgid "No new weather available right now. The earlier weather was kept."
 msgstr "Er is nu geen nieuw weerbericht. Het vorige weer is behouden."
@@ -132,11 +123,8 @@ msgstr "Er is nu geen nieuw weerbericht. Het vorige weer is behouden."
 msgid "No weather available right now. The list uses a season estimate."
 msgstr "Er is nu geen weerbericht. De lijst gebruikt een schatting op basis van het seizoen."
 
-msgid "Weather updated. Regenerate the list to use it."
-msgstr "Het weer is bijgewerkt. Maak de lijst opnieuw om het te gebruiken."
-
-msgid "Item deleted."
-msgstr "Item verwijderd."
+msgid "Weather and lists updated."
+msgstr "Het weer en de lijsten zijn bijgewerkt."
 
 msgid "Trip deleted."
 msgstr "Reis verwijderd."
@@ -148,17 +136,14 @@ msgstr "Het bestand heeft geen lijst 'items'."
 msgid "%(count)s items imported."
 msgstr "%(count)s items geïmporteerd."
 
-msgid "The list was regenerated from the current rules."
-msgstr "De lijst is opnieuw gemaakt met de huidige regels."
+msgid "Lists updated with the current rules. Your own changes were kept."
+msgstr "De lijsten zijn bijgewerkt met de huidige regels. Je eigen wijzigingen zijn bewaard."
 
 msgid "Weather is off. New lists use a season estimate."
 msgstr "Het weer staat uit. Nieuwe lijsten gebruiken een schatting op basis van het seizoen."
 
 msgid "Weather is on."
 msgstr "Het weer staat aan."
-
-msgid "Fill in a name."
-msgstr "Vul een naam in."
 
 msgid "Saved. Existing trips keep their lists."
 msgstr "Opgeslagen. Bestaande reizen houden hun lijsten."
@@ -182,6 +167,21 @@ msgstr "De regels zijn bijgewerkt."
 
 msgid "The default rules are active again."
 msgstr "De standaardregels zijn weer actief."
+
+msgid "Destination and both dates are required."
+msgstr "Vul een bestemming en beide datums in."
+
+msgid "These dates are not valid."
+msgstr "Deze datums zijn niet geldig."
+
+msgid "The end date must be after the start date."
+msgstr "De einddatum moet na de startdatum liggen."
+
+msgid "A trip can be at most one year long."
+msgstr "Een reis kan hoogstens een jaar duren."
+
+msgid "Tick at least one person."
+msgstr "Vink minstens één persoon aan."
 
 #, python-format
 msgid "%(rule)s: the conditions are missing or not valid."
@@ -266,6 +266,30 @@ msgstr "Personen"
 msgid "Rules"
 msgstr "Regels"
 
+msgid "Edit item"
+msgstr "Item wijzigen"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Quantity"
+msgstr "Aantal"
+
+msgid "Category"
+msgstr "Categorie"
+
+msgid "List"
+msgstr "Lijst"
+
+msgid "Shared"
+msgstr "Gedeeld"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Cancel"
+msgstr "Annuleren"
+
 msgid "Adult, child or baby"
 msgstr "Volwassene, kind of baby"
 
@@ -273,12 +297,6 @@ msgid "Everyone you add here can be ticked when you plan a trip, and gets their 
 msgstr ""
 "Iedereen die je hier toevoegt, kun je aanvinken bij het plannen van een reis en krijgt een eigen "
 "lijst."
-
-msgid "Name"
-msgstr "Naam"
-
-msgid "Save"
-msgstr "Opslaan"
 
 msgid "Remove this person?"
 msgstr "Deze persoon verwijderen?"
@@ -291,54 +309,6 @@ msgstr "Iemand toevoegen"
 
 msgid "Add"
 msgstr "Toevoegen"
-
-msgid "Plan a trip"
-msgstr "Een reis plannen"
-
-msgid "Plan your trip"
-msgstr "Plan je reis"
-
-msgid "Trip name (optional)"
-msgstr "Naam van de reis (optioneel)"
-
-msgid "Destination"
-msgstr "Bestemming"
-
-msgid "Trip date"
-msgstr "Reisdata"
-
-msgid "Select date range"
-msgstr "Kies de periode"
-
-msgid "Who is going?"
-msgstr "Wie gaat er mee?"
-
-msgid "Add or change people"
-msgstr "Personen toevoegen of wijzigen"
-
-msgid "You have not added anyone yet, so this trip gets one list for one adult."
-msgstr "Je hebt nog niemand toegevoegd. Deze reis krijgt daarom één lijst voor één volwassene."
-
-msgid "Add people"
-msgstr "Personen toevoegen"
-
-msgid "Where do you stay?"
-msgstr "Waar verblijf je?"
-
-msgid "How do you travel?"
-msgstr "Hoe reis je?"
-
-msgid "Carry-on only"
-msgstr "Alleen handbagage"
-
-msgid "Days between laundry"
-msgstr "Dagen tussen twee wasbeurten"
-
-msgid "Activities"
-msgstr "Activiteiten"
-
-msgid "Generate packing list"
-msgstr "Paklijst maken"
 
 msgid "Weather"
 msgstr "Weer"
@@ -389,20 +359,23 @@ msgstr "Terug naar de standaardregels"
 msgid "Show the rules"
 msgstr "Toon de regels"
 
-msgid "Refresh weather"
-msgstr "Weer vernieuwen"
-
 msgid "packed"
 msgstr "ingepakt"
 
-msgid "Replace existing items"
-msgstr "Bestaande items vervangen"
+msgid "Edit trip"
+msgstr "Reis wijzigen"
+
+msgid "Refresh weather"
+msgstr "Weer vernieuwen"
 
 msgid "Regenerate from rules"
-msgstr "Opnieuw maken met de regels"
+msgstr "Bijwerken met de regels"
 
-msgid "Shared"
-msgstr "Gedeeld"
+msgid "Delete this trip and its lists?"
+msgstr "Deze reis en alle lijsten verwijderen?"
+
+msgid "Delete trip"
+msgstr "Reis verwijderen"
 
 msgid "Packing list"
 msgstr "Paklijst"
@@ -422,6 +395,12 @@ msgstr "Minder"
 msgid "More"
 msgstr "Meer"
 
+msgid "Edit"
+msgstr "Wijzigen"
+
+msgid "Add an item"
+msgstr "Iets toevoegen"
+
 msgid "Import or export"
 msgstr "Importeren of exporteren"
 
@@ -439,6 +418,60 @@ msgstr "Dit item verwijderen?"
 
 msgid "The import failed. Is this a list exported from WhatToPack?"
 msgstr "Het importeren is mislukt. Is dit een lijst uit WhatToPack?"
+
+msgid "Plan a trip"
+msgstr "Een reis plannen"
+
+msgid "Plan your trip"
+msgstr "Plan je reis"
+
+msgid "Trip name (optional)"
+msgstr "Naam van de reis (optioneel)"
+
+msgid "Destination"
+msgstr "Bestemming"
+
+msgid "Trip date"
+msgstr "Reisdata"
+
+msgid "Select date range"
+msgstr "Kies de periode"
+
+msgid "Who is going?"
+msgstr "Wie gaat er mee?"
+
+msgid "Add or change people"
+msgstr "Personen toevoegen of wijzigen"
+
+msgid "You have not added anyone yet, so this trip gets one list for one adult."
+msgstr "Je hebt nog niemand toegevoegd. Deze reis krijgt daarom één lijst voor één volwassene."
+
+msgid "Add people"
+msgstr "Personen toevoegen"
+
+msgid "Where do you stay?"
+msgstr "Waar verblijf je?"
+
+msgid "How do you travel?"
+msgstr "Hoe reis je?"
+
+msgid "Carry-on only"
+msgstr "Alleen handbagage"
+
+msgid "Days between laundry"
+msgstr "Dagen tussen twee wasbeurten"
+
+msgid "Activities"
+msgstr "Activiteiten"
+
+msgid "The lists are updated to match. Items you packed, added or changed stay as they are."
+msgstr "De lijsten worden aangepast. Wat je hebt ingepakt, toegevoegd of gewijzigd, blijft zoals het is."
+
+msgid "Untick someone and their list is removed."
+msgstr "Vink je iemand uit, dan verdwijnt die lijst."
+
+msgid "Generate packing list"
+msgstr "Paklijst maken"
 
 msgid "Your trips"
 msgstr "Je reizen"

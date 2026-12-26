@@ -88,7 +88,7 @@ def test_odd_values_do_not_break_planning(client, july, changes):
 ])
 def test_incomplete_trips_are_refused(client, app, july, changes):
     response = client.post("/plan", data={"destination": "Gent", **july, **changes})
-    assert response.location.endswith("/plan")
+    assert response.status_code == 400
     with app.app_context():
         assert Trip.query.count() == 0
 
@@ -191,5 +191,5 @@ def test_item_buttons_and_regenerate(client, july):
     assert client.post("/api/items/1/toggle").json["progress"] == {"packed": 1, "total": count}
     assert client.post("/api/items/1/qty", json={"delta": 10**30}).json["quantity"] == 999
     assert client.post("/api/items/1/delete").json["progress"]["total"] == count - 1
-    client.post("/trips/1/regenerate", data={"replace": "on"})
-    assert len(client.get("/trips/1/export").json["items"]) == count
+    client.post("/trips/1/regenerate", data={})
+    assert len(client.get("/trips/1/export").json["items"]) == count - 1  # deleted stays deleted

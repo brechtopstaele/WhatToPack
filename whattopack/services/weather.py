@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
@@ -12,8 +13,9 @@ from ..domain.util import decide_temp_profile, infer_meteorological_season
 
 log = logging.getLogger(__name__)
 
-FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+# Open-Meteo is open source: point these at your own server if you run one.
+FORECAST_URL = os.environ.get("OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast")
+ARCHIVE_URL = os.environ.get("OPEN_METEO_ARCHIVE_URL", "https://archive-api.open-meteo.com/v1/archive")
 TIMEOUT = 12
 FORECAST_DAYS = 16  # today included
 ARCHIVE_DELAY = timedelta(days=7)  # the archive runs a few days behind

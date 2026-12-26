@@ -316,8 +316,37 @@ form:not(:has([name="transport"][value="plane"]:checked)) .plane-only { display:
 .packing-list > summary { cursor: pointer; font-size: 1.25rem; font-weight: 700; }
 .packing-list h4 { margin: var(--spacing-5) 0 var(--spacing-3); }
 
+.packing-list .category { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-2); }
+
+/* Items */
+.item[data-item-id] { align-items: center; gap: var(--spacing-3); padding: var(--spacing-3); margin-bottom: var(--spacing-2); }
+.item-text { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.item[data-item-id] .btn { color: var(--primary); min-width: 2.5rem; min-height: 2.5rem; padding: 0 var(--spacing-2); }
+.item.is-packed .item-text { opacity: .65; text-decoration: line-through; }
+.add-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-4); }
+.add-item input, .add-item select { margin: 0; }
+.add-item input[type="text"] { flex: 2 1 12rem; width: auto; }
+.add-item select { flex: 1 1 10rem; width: auto; }
+input.quantity { width: 5.5rem; }
+
+/* Trip page */
+a.btn { font: 600 .84rem Arial, sans-serif; color: #000; }
+.item-form label { display: block; }
+.progress { height: .75rem; background: var(--surface); border: 2px solid var(--primary); border-radius: 999px; overflow: hidden; }
+#progressBarFill { height: 100%; background: var(--primary-contrast); transition: width .2s; }
+#progressText { margin: var(--spacing-2) 0 0; }
+.trip-actions { flex-wrap: wrap; }
+
 /* Phones */
 @media (max-width: 680px) {
+  .container { padding: var(--spacing-3); }
+  .card { padding: var(--spacing-3); }
+  .item[data-item-id] { gap: var(--spacing-2); padding: var(--spacing-2); }
+  .item[data-item-id] .right { gap: .25rem; }
+  .item[data-item-id] .qty-dec, .item[data-item-id] .qty-inc { display: none; } /* the edit page sets the quantity */
+  .item:not([data-item-id]) { flex-wrap: wrap; gap: var(--spacing-3); }
+  .trip_info { white-space: normal; }
+  .item:not([data-item-id]) .right { margin-left: 0; flex-wrap: wrap; }
   .container.header { flex-wrap: wrap; gap: var(--spacing-3); }
   nav { flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-3) var(--spacing-5); }
 }

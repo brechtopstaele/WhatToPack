@@ -8,6 +8,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask
 from flask_migrate import Migrate
 
+from .blueprints.items import bp as items_bp
 from .blueprints.main import bp as main_bp
 from .blueprints.people import bp as people_bp
 from .blueprints.places import bp as places_bp
@@ -49,6 +50,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     init_i18n(app)
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(items_bp)
     app.register_blueprint(people_bp)
     app.register_blueprint(rules_bp)
     app.register_blueprint(places_bp)

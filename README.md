@@ -22,6 +22,7 @@ Your trips, own rules and settings are in the `instance` folder: back up that fo
 | --- | --- |
 | `SECRET_KEY` | Signs the session cookie. By default a random key is kept in `instance/secret_key`. |
 | `HOME_COUNTRY` | Two-letter code of your country, `BE` by default. Decides what is abroad and when a plug adapter is needed. |
+| `OPEN_METEO_FORECAST_URL`, `OPEN_METEO_ARCHIVE_URL`, `OPEN_METEO_SEARCH_URL` | Addresses of the weather and place search services, for if you run [Open-Meteo](https://github.com/open-meteo/open-meteo) yourself. |
 | `DATABASE_URL` | Another database than `instance/packpal.sqlite`. |
 | `FLASK_DEBUG=1` | Debug mode, for development only. |
 

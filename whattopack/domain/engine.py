@@ -151,7 +151,7 @@ class RuleEngine:
 
     def compute(self, trip: Trip) -> List[PackingItem]:
         days = days_between(trip.start_date, trip.end_date)
-        cycle = min(days, max(1, trip.laundry_every_n_days))
+        cycle = min(days, max(1, trip.laundry_every_n_days or days))
         ctx = {
             "days": days,
             "cycle": cycle,
