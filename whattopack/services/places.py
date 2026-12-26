@@ -33,6 +33,7 @@ def _to_place(result: Dict[str, Any]) -> Dict[str, Any]:
         "label": ", ".join(parts),
         "lat": result["latitude"],
         "lon": result["longitude"],
+        "country": result.get("country_code") or "",
     }
 
 
@@ -61,10 +62,10 @@ def search_places(query: str, language: str) -> List[Dict[str, Any]]:
     return places
 
 
-def find_coordinates(query: str, language: str) -> Optional[Tuple[float, float]]:
-    """Coordinates of the best match for a typed place name, or None."""
+def find_place(query: str, language: str) -> Optional[Dict[str, Any]]:
+    """The best match for a typed place name, or None."""
     try:
         places = search_places(query, language)
     except PlaceSearchError:
         return None
-    return (places[0]["lat"], places[0]["lon"]) if places else None
+    return places[0] if places else None

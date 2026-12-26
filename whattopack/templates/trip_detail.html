@@ -5,7 +5,11 @@
 <section class="card">
   <h2>{{ trip.name }}</h2>
   <p>{{ trip.destination }} — {{ trip.start_date|date }} → {{ trip.end_date|date }}</p>
-  <p>{% include "_weather.html" %}</p>
+  <p>
+    {% if trip.stay %}<span class="badge">{{ stay_names.get(trip.stay, "?") }}</span>{% endif %}
+    {% if trip.transport %}<span class="badge">{{ transport_names.get(trip.transport, "?") }}</span>{% endif %}
+    {% include "_weather.html" %}
+  </p>
   <form method="post" action="{{ url_for('main.refresh_weather', trip_id=trip.id) }}">
     <p><button class="btn">{{ _("Refresh weather") }}</button></p>
   </form>
@@ -25,10 +29,27 @@
   </div>
 </section>
 
-<section class="card">
-  <h3>{{ _("Packing list") }}</h3>
+{% macro list_name(list) -%}
+  {% if list.traveller %}{{ list.traveller.name }}{% elif trip.travellers %}{{ _("Shared") }}{% else %}{{ _("Packing list") }}{% endif %}
+{%- endmacro %}
 
-  {% for cat, items in grouped.items() %}
+{% if trip.travellers %}
+<section class="card">
+  <h3>{{ _("Packing lists") }}</h3>
+  <div class="list-links" role="navigation" aria-label="{{ _('Packing lists') }}">
+    {% for list in lists %}
+      <a class="badge" href="#list-{{ loop.index }}">{{ list_name(list) }} <span data-count="{{ loop.index }}">{{ list.packed }}/{{ list.total }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% for list in lists %}
+<details class="card packing-list" id="list-{{ loop.index }}" data-list="{{ loop.index }}" open>
+  <summary>{{ list_name(list) }}{% if list.traveller and list.traveller.kind != "adult" %} ({{ person_kinds.get(list.traveller.kind, "")|lower }}){% endif %}
+    <span data-count="{{ loop.index }}">{{ list.packed }}/{{ list.total }}</span></summary>
+
+  {% for cat, items in list.grouped.items() %}
     {% if items %}
       <h4>
         <span>{{ category_label(cat) }}</span>
@@ -37,6 +58,7 @@
              You could also convert it to fetch if you add an /api endpoint. -->
         <form method="post" action="{{ url_for('main.mark_category_packed', trip_id=trip.id) }}">
           <input type="hidden" name="category" value="{{ cat }}" />
+          {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
           <button class="btn">{{ _("Mark all packed") }}</button>
         </form>
       </h4>
@@ -68,10 +90,11 @@
       </div>
     {% endif %}
   {% endfor %}
-</section>
+</details>
+{% endfor %}
 
 <section class="card">
-  <h3>{{ _("Import or export this list") }}</h3>
+  <h3>{{ _("Import or export") }}</h3>
   <div class="row">
     <form method="get" action="{{ url_for('main.export_trip', trip_id=trip.id) }}">
       <button class="btn">{{ _("Export") }}</button>
@@ -99,6 +122,10 @@
     const pct = total ? Math.round((packed / total) * 100) : 0;
     if (progressBarFill) progressBarFill.style.width = pct + "%";
     if (progressText) progressText.textContent = `${packed} / ${total} ${text.packed}`;
+    document.querySelectorAll("[data-list]").forEach((list) => {
+      const count = `${list.querySelectorAll(".item.is-packed").length}/${list.querySelectorAll(".item").length}`;
+      document.querySelectorAll(`[data-count="${list.dataset.list}"]`).forEach((el) => { el.textContent = count; });
+    });
   }
 
   async function postJSON(url, bodyObj) {

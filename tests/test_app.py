@@ -6,7 +6,7 @@ import pytest
 from whattopack.models import Item, Trip
 from whattopack.services import places, weather
 
-GENT = {"results": [{"name": "Gent", "latitude": 51.05, "longitude": 3.72, "admin1": "Vlaams Gewest", "country": "België"}]}
+GENT = {"results": [{"name": "Gent", "latitude": 51.05, "longitude": 3.72, "admin1": "Vlaams Gewest", "country": "België", "country_code": "BE"}]}
 
 
 def daily(high, low, rain=0, snow=0, unit="cm"):
@@ -44,8 +44,8 @@ def test_offline_july_trip_gets_summer_clothes(client, july):
     client.post("/settings/weather")  # off
     response = client.post("/plan", data={"destination": "Gent", "activities": "hiking", **july}, follow_redirects=True)
     items = items_of(client)
-    assert "t-shirts-quick-dry" in items and "shorts" in items
-    assert "hand-warmers" not in items and "sweater-fleece" not in items
+    assert "t-shirts-warm" in items and "shorts-skirts-or-dresses" in items
+    assert "hat-gloves-and-scarf" not in items and "warm-sweater-or-fleece" not in items
     page = response.get_data(as_text=True)
     assert "Zomer" in page and "Schatting op basis van het seizoen" in page
 
@@ -58,13 +58,13 @@ def test_weather_services_down_still_gives_a_list(client, app, july):
 
 
 def test_typed_destination_is_looked_up_and_uses_last_year(client, app, fake_get, july):
-    calls = fake_get({places.SEARCH_URL: GENT, weather.ARCHIVE_URL: daily(9, 5, rain=4)})
+    calls = fake_get({places.SEARCH_URL: GENT, weather.ARCHIVE_URL: daily(9, 5, rain=9)})
     client.post("/plan", data={"destination": "Gent, België", **july})
     assert [url for url, _ in calls] == [places.SEARCH_URL, weather.ARCHIVE_URL]
     with app.app_context():
         trip = Trip.query.one()
         assert (trip.name, trip.latitude, trip.temp_profile, trip.weather_source) == ("Gent", 51.05, "mild", "typical")
-    assert "umbrella-or-rain-cover" in items_of(client)
+    assert "umbrella" in items_of(client)
 
 
 def test_chosen_destination_is_not_looked_up_again(client, fake_get, july):
@@ -110,7 +110,7 @@ def test_refresh_keeps_known_weather_when_service_is_down(client, app, fake_get,
 
 def test_place_search(client, fake_get):
     calls = fake_get({places.SEARCH_URL: GENT})
-    expected = [{"name": "Gent", "label": "Gent, Vlaams Gewest, België", "lat": 51.05, "lon": 3.72}]
+    expected = [{"name": "Gent", "label": "Gent, Vlaams Gewest, België", "lat": 51.05, "lon": 3.72, "country": "BE"}]
     assert client.get("/api/places?q=Gen").json == {"places": expected}
     assert client.get("/api/places?q=gen").json == {"places": expected}
     assert len(calls) == 1 and calls[0][1]["language"] == "nl"
@@ -128,7 +128,7 @@ def test_own_rules_and_reset(client, july):
     assert "eigen regels (1)" in page
     client.post("/plan", data={"destination": "Gent", **july})
     assert [i["name"] for i in client.get("/trips/1/export").json["items"]] == ["Kite"]
-    assert "standaardregels (42)" in client.post("/rules/reset", follow_redirects=True).get_data(as_text=True)
+    assert "standaardregels (106)" in client.post("/rules/reset", follow_redirects=True).get_data(as_text=True)
 
 
 @pytest.mark.parametrize("content, message", [
@@ -139,6 +139,10 @@ def test_own_rules_and_reset(client, july):
     (rule(conditions={}), "Regel 1 (Kite): de voorwaarden"),
     (rule(conditions={"moon": "full"}), "onbekende voorwaarde"),
     (rule(conditions={"any": [{"days_ge": "3"}]}), "days_ge"),
+    (rule(conditions={"stay_in": ["castle"]}), "stay_in"),
+    (rule(conditions={"rainy": 1}), "rainy"),
+    (rule(**{"for": "everyone"}), "'for'"),
+    (rule(**{"for": ["adult", "dog"]}), "'for'"),
     (rule(quantity={"calc": "ceil("}), "kan niet berekend worden"),
     (rule(quantity={"calc": "days / 0"}), "kan niet berekend worden"),
     (rule(quantity={"calc": "'a' * 9999999999"}), "kan niet berekend worden"),
@@ -155,7 +159,7 @@ def test_faulty_rules_are_refused(client, content, message):
 @pytest.mark.parametrize("content", ['{"rules_version": "1.0", "items": []}', "{broken"])
 def test_empty_or_broken_rules_file_falls_back_to_defaults(client, tmp_path, content):
     (tmp_path / "instance" / "rules.json").write_text(content)
-    assert len(client.get("/rules/export").json["items"]) == 42
+    assert len(client.get("/rules/export").json["items"]) == 106
 
 
 # Lists

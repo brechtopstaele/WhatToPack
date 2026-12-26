@@ -5,7 +5,8 @@ from typing import Any
 
 from flask_babel import gettext as _
 
-from .engine import SafeExprEvaluator
+from ..i18n import PERSON_KINDS, SEASONS, STAYS, TEMPERATURES, TRANSPORTS
+from .engine import SHARED, SafeExprEvaluator
 
 MAX_RULES = 2000
 MAX_DEPTH = 10
@@ -20,11 +21,20 @@ def _is_text_list(v: Any) -> bool:
     return isinstance(v, list) and all(isinstance(x, str) for x in v)
 
 
+def _is_bool(v: Any) -> bool:
+    return isinstance(v, bool)
+
+
+def _some_of(allowed):
+    return lambda v: _is_text_list(v) and bool(v) and set(v) <= set(allowed)
+
+
 CONDITIONS = {
-    "always": lambda v: isinstance(v, bool),
-    "carry_on_only": lambda v: isinstance(v, bool),
-    "season_in": _is_text_list,
-    "temp_in": _is_text_list,
+    **{name: _is_bool for name in ("always", "carry_on_only", "abroad", "other_plugs", "rainy", "snowy")},
+    "season_in": _some_of(SEASONS),
+    "temp_in": _some_of(TEMPERATURES),
+    "stay_in": _some_of(STAYS),
+    "transport_in": _some_of(TRANSPORTS),
     "activity_in": _is_text_list,
     **{
         name: _is_number
@@ -109,6 +119,9 @@ def validate_rules(data: Any) -> None:
             if not isinstance(key, str) or not key or len(key) > 80 or key in keys:
                 raise RulesError(_("%(rule)s: the key is not valid or used twice.", rule=label))
             keys.add(key)
+        audience = rule.get("for", SHARED)
+        if audience != SHARED and not _some_of(PERSON_KINDS)(audience):
+            raise RulesError(_("%(rule)s: 'for' must be \"shared\" or a list of adult, child and baby.", rule=label))
         _check_conditions(rule.get("conditions"), label)
         _check_quantity(rule.get("quantity", {}), label)
 

@@ -4,8 +4,12 @@ import logging
 import math
 from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Optional
-from ..models import Trip
+from ..models import Traveller, Trip
+from .countries import has_other_plugs, is_abroad
 from .util import days_between
+
+RAINY_MM_PER_DAY = 2
+SHARED = "shared"
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +22,7 @@ class PackingItem:
     name: Any  # a string, or {"nl": ..., "en": ...}
     category: str
     quantity: int
+    traveller: Optional[Traveller] = None  # None: the shared list
 
 
 class SafeExprEvaluator:
@@ -117,6 +122,11 @@ def cond_pass(cond: Dict[str, Any], ctx: Dict[str, Any]) -> bool:
     if "activity_in" in cond:
         have, want = set(ctx["activities"]), set(cond["activity_in"])
         if have.isdisjoint(want): return False
+    if "stay_in" in cond and ctx["stay"] not in cond["stay_in"]: return False
+    if "transport_in" in cond and ctx["transport"] not in cond["transport_in"]: return False
+    # None means unknown, which matches neither true nor false.
+    for name in ("abroad", "other_plugs", "rainy", "snowy"):
+        if name in cond and ctx[name] is not cond[name]: return False
     if "days_ge" in cond and not (ctx["days"] >= cond["days_ge"]): return False
     if "days_le" in cond and not (ctx["days"] <= cond["days_le"]): return False
     if "cycle_ge" in cond and not (ctx["cycle"] >= cond["cycle_ge"]): return False
@@ -134,8 +144,9 @@ def cond_pass(cond: Dict[str, Any], ctx: Dict[str, Any]) -> bool:
 
 
 class RuleEngine:
-    def __init__(self, rules: dict):
+    def __init__(self, rules: dict, home_country: str):
         self.rules = rules
+        self.home_country = home_country
         self.evalr = SafeExprEvaluator()
 
     def compute(self, trip: Trip) -> List[PackingItem]:
@@ -150,7 +161,14 @@ class RuleEngine:
             "precip_mm": trip.precip_mm,
             "snowfall_mm": trip.snowfall_mm,
             "carry_on_only": bool(trip.carry_on_only),
-            "activities": [a for a in (trip.activities or "").split(",") if a],
+            "activities": [a for a in (trip.activities or "").split(",") if a]
+            + (["camping"] if trip.stay == "tent" else []),  # was an activity in rules written earlier
+            "stay": trip.stay,
+            "transport": trip.transport,
+            "abroad": is_abroad(trip.country_code, self.home_country),
+            "other_plugs": has_other_plugs(trip.country_code, self.home_country),
+            "rainy": None if trip.precip_mm is None else trip.precip_mm / days >= RAINY_MM_PER_DAY,
+            "snowy": None if trip.snowfall_mm is None else trip.snowfall_mm > 0,
         }
         post = self.rules.get("post_processing") or {}
         floor_min = int(post.get("floor_min", 1))
@@ -164,14 +182,27 @@ class RuleEngine:
                     # E.g. a formula using rainfall while the weather is unknown.
                     log.warning("Quantity %r failed (%s); using 1", calc, exc)
                     qty = 1
-                out.append(PackingItem(rule.get("key"), rule["name"], rule["category"], max(floor_min, qty)))
+                for traveller in self._lists_for(rule, trip):
+                    out.append(PackingItem(
+                        rule.get("key"), rule["name"], rule["category"], max(floor_min, qty), traveller,
+                    ))
 
         if post.get("merge_duplicates", True):
             merged: Dict[Any, PackingItem] = {}
             for item in out:
-                identity = (item.key or str(item.name), item.category)
+                identity = (id(item.traveller), item.key or str(item.name), item.category)
                 if identity in merged:
                     item = replace(item, quantity=merged[identity].quantity + item.quantity)
                 merged[identity] = item
             out = list(merged.values())
         return out
+
+    @staticmethod
+    def _lists_for(rule: dict, trip: Trip) -> List[Optional[Traveller]]:
+        """The travellers who get this item; [None] is the shared list."""
+        audience = rule.get("for", SHARED)
+        if audience == SHARED:
+            return [None]
+        if not trip.travellers:  # nobody named: one list for one adult
+            return [None] if "adult" in audience else []
+        return [t for t in trip.travellers if t.kind in audience]

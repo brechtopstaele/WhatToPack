@@ -9,6 +9,7 @@ from flask import Flask
 from flask_migrate import Migrate
 
 from .blueprints.main import bp as main_bp
+from .blueprints.people import bp as people_bp
 from .blueprints.places import bp as places_bp
 from .blueprints.rules import bp as rules_bp
 from .extensions import db
@@ -39,6 +40,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
         "DATABASE_URL", f"sqlite:///{(instance_dir / 'packpal.sqlite').as_posix()}"
     )
+    app.config["HOME_COUNTRY"] = os.environ.get("HOME_COUNTRY", "BE").strip().upper()
     app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
     app.config.update(config or {})
 
@@ -47,6 +49,7 @@ def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Option
     init_i18n(app)
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(people_bp)
     app.register_blueprint(rules_bp)
     app.register_blueprint(places_bp)
 

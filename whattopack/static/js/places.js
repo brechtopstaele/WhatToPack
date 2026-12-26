@@ -6,6 +6,7 @@
   const input = box.querySelector("input[name=destination]");
   const lat = box.querySelector("input[name=destination_lat]");
   const lon = box.querySelector("input[name=destination_lon]");
+  const country = box.querySelector("input[name=destination_country]");
   const list = box.querySelector(".place-results");
 
   let places = [];
@@ -40,6 +41,7 @@
     input.value = place.label;
     lat.value = place.lat;
     lon.value = place.lon;
+    country.value = place.country;
     close();
   }
 
@@ -73,7 +75,7 @@
   }
 
   input.addEventListener("input", () => {
-    lat.value = lon.value = ""; // the text no longer matches the chosen place
+    lat.value = lon.value = country.value = ""; // the text no longer matches the chosen place
     cancel();
     const query = input.value.trim();
     if (query.length < 2) { close(); return; }

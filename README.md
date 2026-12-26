@@ -21,12 +21,24 @@ Your trips, own rules and settings are in the `instance` folder: back up that fo
 | Environment variable | Use |
 | --- | --- |
 | `SECRET_KEY` | Signs the session cookie. By default a random key is kept in `instance/secret_key`. |
+| `HOME_COUNTRY` | Two-letter code of your country, `BE` by default. Decides what is abroad and when a plug adapter is needed. |
 | `DATABASE_URL` | Another database than `instance/packpal.sqlite`. |
 | `FLASK_DEBUG=1` | Debug mode, for development only. |
 
 Place search and weather come from [Open-Meteo](https://open-meteo.com/) (free for
 non-commercial use, no account needed). Without a connection the app keeps working and
 estimates the weather from the season.
+
+## Rules
+
+Each rule in the file you export from the Rules page has:
+
+- `for`: `"shared"`, or a list of `adult`, `child` and `baby` who each get the item
+- `conditions`: `always`, `temp_in`, `season_in`, `activity_in`, `stay_in`, `transport_in`,
+  `abroad`, `other_plugs`, `rainy`, `snowy`, `carry_on_only`, `days_ge`, `days_le` and more.
+  Conditions side by side must all match; put them in `any` when one is enough.
+- `quantity`: a formula with `days` (length of the trip) and `cycle` (days between laundry,
+  or the length of the trip if that is shorter)
 
 ## Develop
 

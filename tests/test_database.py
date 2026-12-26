@@ -31,14 +31,15 @@ def test_older_databases_keep_their_trips(tmp_path):
         folder.mkdir()
         with sqlite3.connect(folder / "packpal.sqlite") as db:
             db.executescript(schema)
-            db.execute("INSERT INTO trip (id, name, destination, start_date, end_date, temp_profile)"
-                       " VALUES (7, 'Rome', 'Rome', '2026-05-01', '2026-05-04', 'warm')")
+            db.execute("INSERT INTO trip (id, name, destination, start_date, end_date, temp_profile, activities)"
+                       " VALUES (7, 'Rome', 'Rome', '2026-05-01', '2026-05-04', 'warm', 'hiking,camping')")
             db.execute("INSERT INTO item (trip_id, name, category, quantity, packed) VALUES (7, 'Hat', 'Misc', 1, 1)")
         app = create_app({"TESTING": True}, instance_path=str(folder))
         with app.app_context():
             upgrade()
             check()
             trip = Trip.query.one()
+            assert trip.stay == "tent"
             assert (trip.id, trip.name, trip.items[0].name, trip.items[0].packed) == (7, "Rome", "Hat", True)
         page = app.test_client().get("/trips/7").get_data(as_text=True)
         assert "Hat" in page and "Diversen" in page

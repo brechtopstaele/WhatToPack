@@ -15,6 +15,7 @@
              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination_results" />
       <input name="destination_lat" type="hidden" />
       <input name="destination_lon" type="hidden" />
+      <input name="destination_country" type="hidden" />
       <ul id="destination_results" class="place-results" role="listbox" aria-label="{{ _('Destination') }}" hidden></ul>
     </div>
 
@@ -23,8 +24,35 @@
     <input type="hidden" id="start_date" name="start_date" />
     <input type="hidden" id="end_date" name="end_date" />
 
+    <h3>{{ _("Who is going?") }}</h3>
+    {% if people %}
+      <div class="checkbox-group" id="people">
+        {% for person in people %}
+          <label><input type="checkbox" name="people" value="{{ person.id }}" checked /> {{ person.name }}</label>
+        {% endfor %}
+      </div>
+      <p><a href="{{ url_for('people.people_page') }}">{{ _("Add or change people") }}</a></p>
+    {% else %}
+      <p>{{ _("You have not added anyone yet, so this trip gets one list for one adult.") }}
+        <a href="{{ url_for('people.people_page') }}">{{ _("Add people") }}</a></p>
+    {% endif %}
+
+    <h3>{{ _("Where do you stay?") }}</h3>
+    <div class="checkbox-group">
+      {% for key, label in stay_names.items() %}
+        <label><input type="radio" name="stay" value="{{ key }}"{% if loop.first %} checked{% endif %} /> {{ label }}</label>
+      {% endfor %}
+    </div>
+
+    <h3 class="mt-4">{{ _("How do you travel?") }}</h3>
+    <div class="checkbox-group">
+      {% for key, label in transport_names.items() %}
+        <label><input type="radio" name="transport" value="{{ key }}"{% if loop.first %} checked{% endif %} /> {{ label }}</label>
+      {% endfor %}
+      <label class="plane-only"><input type="checkbox" name="carry_on_only" /> {{ _("Carry-on only") }}</label>
+    </div>
+
     <p><label>{{ _("Days between laundry") }} <input name="laundry_every_n_days" type="number" min="1" value="{{ laundry_days }}" /></label></p>
-    <label><input type="checkbox" name="carry_on_only" checked /> {{ _("Carry-on only") }}</label>
     <div class="activities">
       <h3>{{ _("Activities") }}</h3>
       <div class="checkbox-group">
@@ -43,6 +71,14 @@
 {% if language == "nl" %}<script src="{{ url_for('static', filename='vendor/flatpickr/nl.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/places.js') }}"></script>
 <script>
+  // At least one person must be ticked.
+  const people = [...document.querySelectorAll("#people input")];
+  const checkPeople = () => people[0]?.setCustomValidity(
+    people.some((p) => p.checked) ? "" : {{ _("Tick at least one person.")|tojson }}
+  );
+  people.forEach((p) => p.addEventListener("change", checkPeople));
+  checkPeople();
+
   flatpickr("#trip_range", {
     mode: "range",
     altInput: true,

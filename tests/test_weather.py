@@ -69,4 +69,4 @@ def test_unknown_weather_never_matches(condition):
 def test_formula_with_unknown_weather_gives_one(calc):
     trip = Trip(start_date=TODAY, end_date=TODAY, laundry_every_n_days=3)
     rules = {"items": [{"name": "Towel", "category": "Misc", "conditions": {"always": True}, "quantity": {"calc": calc}}]}
-    assert [i.quantity for i in RuleEngine(rules).compute(trip)] == [1]
+    assert [i.quantity for i in RuleEngine(rules, "BE").compute(trip)] == [1]

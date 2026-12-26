@@ -195,7 +195,7 @@ input::placeholder { color: var(--text-muted); }
 .checkbox-group {
   display: grid;
   gap: var(--spacing-3);
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 .checkbox-item { display: flex; align-items: center; gap: var(--spacing-2); }
 
@@ -303,6 +303,18 @@ th { text-align: left; color: var(--text-muted); font-weight: 700; }
 }
 .hero h1 { font-size: 2rem; margin-bottom: var(--spacing-3); }
 .hero p { color: var(--text-muted); }
+
+/* Carry-on only matters when flying */
+form:not(:has([name="transport"][value="plane"]:checked)) .plane-only { display: none; }
+
+/* People and their lists */
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-3); margin-bottom: var(--spacing-3); }
+.person input[type="text"] { flex: 1 1 12rem; width: auto; margin: 0; }
+.person select { width: auto; margin: 0; }
+.list-links { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.list-links a { text-decoration: none; font-size: 1rem; padding: .4rem .8rem; }
+.packing-list > summary { cursor: pointer; font-size: 1.25rem; font-weight: 700; }
+.packing-list h4 { margin: var(--spacing-5) 0 var(--spacing-3); }
 
 /* Phones */
 @media (max-width: 680px) {

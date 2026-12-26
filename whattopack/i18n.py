@@ -12,10 +12,27 @@ ACTIVITIES = {
     "hiking": _l("Hiking"),
     "citytrip": _l("City trip"),
     "beach": _l("Beach"),
-    "camping": _l("Camping"),
+    "swimming": _l("Swimming"),
+    "cycling": _l("Cycling"),
     "business": _l("Business"),
     "photography": _l("Photography"),
     "diving": _l("Diving"),
+}
+PERSON_KINDS = {
+    "adult": _l("Adult"),
+    "child": _l("Child"),
+    "baby": _l("Baby"),
+}
+STAYS = {
+    "hotel": _l("Hotel"),
+    "rental": _l("Holiday home"),
+    "tent": _l("Tent"),
+    "family": _l("With family or friends"),
+}
+TRANSPORTS = {
+    "car": _l("Car"),
+    "plane": _l("Plane"),
+    "train": _l("Train"),
 }
 SEASONS = {
     "winter": _l("Winter"),
@@ -62,6 +79,9 @@ def init_i18n(app: Flask) -> None:
         return {
             "languages": LANGUAGES,
             "language": current_language(),
+            "person_kinds": PERSON_KINDS,
+            "stay_names": STAYS,
+            "transport_names": TRANSPORTS,
             "season_names": SEASONS,
             "temperature_names": TEMPERATURES,
             "weather_source_names": WEATHER_SOURCES,
