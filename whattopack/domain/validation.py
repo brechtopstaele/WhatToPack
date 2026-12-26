@@ -121,7 +121,9 @@ def validate_rules(data: Any) -> None:
             keys.add(key)
         audience = rule.get("for", SHARED)
         if audience != SHARED and not _some_of(PERSON_KINDS)(audience):
-            raise RulesError(_("%(rule)s: 'for' must be \"shared\" or a list of adult, child and baby.", rule=label))
+            raise RulesError(_("%(rule)s: 'for' must be \"shared\" or a list of adult, teen, child and baby.", rule=label))
+        if not isinstance(rule.get("last_minute", False), bool):
+            raise RulesError(_("%(rule)s: the value of '%(name)s' is not valid.", rule=label, name="last_minute"))
         _check_conditions(rule.get("conditions"), label)
         _check_quantity(rule.get("quantity", {}), label)
 

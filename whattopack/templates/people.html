@@ -31,4 +31,35 @@
     <button class="btn btn-primary">{{ _("Add") }}</button>
   </form>
 </section>
+<section class="card" id="preferences">
+  <h2>{{ _("Always or never") }}</h2>
+  <p>{{ _("What someone always or never takes along, on every new list. You can also choose this for an item on a trip.") }}</p>
+  {% for person, preferences in lists if preferences %}
+    <h3>{{ person.name if person else _("Shared") }}</h3>
+    {% for p in preferences %}
+      <form class="person" method="post" action="{{ url_for('people.delete_preference', preference_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <strong>{{ preference_name(p) }}{% if p.quantity > 1 and p.kind == "always" %} ×{{ p.quantity }}{% endif %}</strong>
+        <span class="badge">{{ _("Always") if p.kind == "always" else _("Never") }}</span>
+        <button class="btn" aria-label="{{ _('Delete') }}: {{ preference_name(p) }}">{{ _("Delete") }}</button>
+      </form>
+    {% endfor %}
+  {% endfor %}
+  <h3>{{ _("Always take along") }}</h3>
+  <form class="add-item" method="post" action="{{ url_for('people.add_preference') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input name="name" type="text" maxlength="180" required placeholder="{{ _('Add an item') }}" aria-label="{{ _('Add an item') }}" autocomplete="off" />
+    <input class="quantity" name="quantity" type="number" min="1" max="999" value="1" aria-label="{{ _('Quantity') }}" />
+    <select name="category" aria-label="{{ _('Category') }}">
+      {% for key, label in categories.items() %}
+        <option value="{{ key }}"{% if key == "Misc" %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="person_id" aria-label="{{ _('List') }}">
+      <option value="">{{ _("Shared") }}</option>
+      {% for person in people %}<option value="{{ person.id }}">{{ person.name }}</option>{% endfor %}
+    </select>
+    <button class="btn">{{ _("Add") }}</button>
+  </form>
+</section>
 {% endblock %}

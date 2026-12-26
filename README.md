@@ -16,11 +16,12 @@ python3 -m venv .venv
 Open <http://127.0.0.1:5000>. Starting `app.py` also creates or updates the database.
 When you start the app another way, first run `flask --app app db upgrade`.
 
-The first visit asks you to make an account. It manages the household and can invite others.
+The first visit asks you to make an account. It manages the household and can invite
+others, including friends with a household of their own.
 
 To host it for your family, follow [Install WhatToPack on Proxmox](docs/install-proxmox.md).
 
-Your accounts, trips, own rules and settings are in the `instance` folder: back up that folder.
+All data is in the `instance` folder: back up that folder.
 
 | Environment variable | Use |
 | --- | --- |
@@ -34,18 +35,23 @@ Your accounts, trips, own rules and settings are in the `instance` folder: back 
 
 Place search and weather come from [Open-Meteo](https://open-meteo.com/) (free for
 non-commercial use, no account needed). Without a connection the app keeps working and
-estimates the weather from the season.
+estimates the weather from the season. The forecast is fetched again when a trip gets close.
+
+Over HTTPS a phone keeps the trips you opened, so you can tick items without a connection. The
+ticks are sent later.
 
 ## Rules
 
-Each rule in the file you export from the Rules page has:
+You change rules on the Rules page. You can also export them all to a file and import it again.
+Each rule in that file has:
 
-- `for`: `"shared"`, or a list of `adult`, `child` and `baby` who each get the item
+- `for`: `"shared"`, or a list of `adult`, `teen`, `child` and `baby` who each get the item
 - `conditions`: `always`, `temp_in`, `season_in`, `activity_in`, `stay_in`, `transport_in`,
   `abroad`, `other_plugs`, `rainy`, `snowy`, `carry_on_only`, `days_ge`, `days_le` and more.
   Conditions side by side must all match; put them in `any` when one is enough.
 - `quantity`: a formula with `days` (length of the trip) and `cycle` (days between laundry,
   or the length of the trip if that is shorter)
+- `last_minute`: `true` for things you pack on the day itself
 
 ## Develop
 

@@ -20,6 +20,7 @@ ACTIVITIES = {
 }
 PERSON_KINDS = {
     "adult": _l("Adult"),
+    "teen": _l("Teenager"),
     "child": _l("Child"),
     "baby": _l("Baby"),
 }

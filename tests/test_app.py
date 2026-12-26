@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from conftest import sign_up
 from whattopack.models import Item, Trip
 from whattopack.services import places, weather
 
@@ -157,9 +158,9 @@ def test_faulty_rules_are_refused(client, content, message):
 
 
 @pytest.mark.parametrize("content", ['{"rules_version": "1.0", "items": []}', "{broken"])
-def test_empty_or_broken_rules_file_falls_back_to_defaults(client, tmp_path, content):
+def test_empty_or_broken_rules_file_falls_back_to_defaults(app, tmp_path, content):
     (tmp_path / "instance" / "rules.json").write_text(content)
-    assert len(client.get("/rules/export").json["items"]) == 106
+    assert len(sign_up(app).get("/rules/export").json["items"]) == 106
 
 
 # Lists

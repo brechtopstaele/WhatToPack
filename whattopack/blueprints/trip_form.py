@@ -11,6 +11,7 @@ from flask_babel import gettext as _
 from ..access import my_people
 from ..i18n import ACTIVITIES, STAYS, TRANSPORTS
 from ..models import Traveller, Trip
+from ..services.trip_weather import UnknownPlace, look_up
 
 DEFAULT_LAUNDRY_DAYS = 7
 MAX_TRIP_DAYS = 366
@@ -72,6 +73,8 @@ class TripValues:
     laundry_every_n_days: str = str(DEFAULT_LAUNDRY_DAYS)
     activities: Set[str] = field(default_factory=set)
     people: Set[str] = field(default_factory=set)
+    copy_from: str = ""
+    unknown_place: str = ""  # the destination was not found; sending the same one again accepts it
 
     @classmethod
     def for_new_trip(cls) -> "TripValues":
@@ -93,10 +96,18 @@ class TripValues:
         )
 
     @classmethod
+    def copy_of(cls, trip: Trip) -> "TripValues":
+        values = cls.from_trip(trip)
+        values.start_date = values.end_date = ""
+        values.copy_from = str(trip.id)
+        values.people = {c.value for c in people_choices(trip) if c.traveller and c.person_id}
+        return values
+
+    @classmethod
     def from_form(cls, form) -> "TripValues":
         fields = (
             "name", "destination", "destination_lat", "destination_lon", "destination_country",
-            "start_date", "end_date", "stay", "transport", "laundry_every_n_days",
+            "start_date", "end_date", "stay", "transport", "laundry_every_n_days", "copy_from", "unknown_place",
         )
         return cls(
             **{f: form.get(f, "").strip() for f in fields},
@@ -119,6 +130,28 @@ class TripValues:
         if (end - start).days >= MAX_TRIP_DAYS:
             raise FormError(_("A trip can be at most one year long."))
         return start, end
+
+    def find_place(self, trip: Optional[Trip] = None) -> None:
+        """Look up a destination that was typed without picking a suggestion."""
+        self._dates()  # first the mistakes that need no search
+        if _to_coordinate(self.destination_lat, 90) is not None and _to_coordinate(self.destination_lon, 180) is not None:
+            return
+        accepted = self.destination in (self.unknown_place, trip.destination if trip else None)
+        try:
+            place = look_up(self.destination)
+        except UnknownPlace:
+            if accepted:
+                return
+            self.unknown_place = self.destination
+            raise FormError(_(
+                "“%(place)s” was not found. Check the spelling or pick a suggestion. To use it anyway, "
+                "send the form again: the list then has no real weather and nothing for travel abroad.",
+                place=self.destination,
+            )) from None
+        if place:
+            self.destination = place["label"]
+            self.destination_lat, self.destination_lon = str(place["lat"]), str(place["lon"])
+            self.destination_country = place["country"]
 
     def apply_to(self, trip: Trip) -> None:
         """Fill the trip, or raise FormError before anything was changed."""

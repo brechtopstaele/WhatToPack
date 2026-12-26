@@ -4,7 +4,7 @@
 <section class="card">
   <h2>{{ _("Weather") }}</h2>
   <p>
-    {% if weather_mode == "online" %}
+    {% if weather_on %}
       {{ _("Weather is on: lists use the forecast, or last year's weather for trips further away.") }}
     {% else %}
       {{ _("Weather is off: lists use an estimate based on the season.") }}
@@ -12,7 +12,7 @@
   </p>
   <form method="post" action="{{ url_for('main.toggle_weather') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <button class="btn">{{ _("Turn weather off") if weather_mode == "online" else _("Turn weather on") }}</button>
+    <button class="btn">{{ _("Turn weather off") if weather_on else _("Turn weather on") }}</button>
   </form>
 </section>
 
@@ -24,8 +24,22 @@
     {% else %}
       {{ _("You are using the default rules (%(count)s).", count=rules["items"]|length) }}
     {% endif %}
-    {{ _("Export them, change the file and import it again to use your own.") }}
+    {{ _("Changes count for new trips, and for a trip when you update it with the rules.") }}
   </p>
+  <p><a class="btn" href="{{ url_for('rules.new_rule') }}">{{ _("New rule") }}</a></p>
+  {% for title, group in groups %}
+    <details class="rules">
+      <summary>{{ title }} ({{ group|length }})</summary>
+      <ul>
+        {% for rule in group %}
+          <li><a href="{{ url_for('rules.edit_rule', key=rule.key) }}">{{ rule.name }}</a><br /><span class="hint">{{ rule.when }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>{{ _("All rules in one file") }}</h2>
   <p><a class="btn" href="{{ url_for('rules.export_rules') }}">{{ _("Export current rules") }}</a></p>
   <form method="post" action="{{ url_for('rules.import_rules') }}" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -38,9 +52,5 @@
       <p><button class="btn">{{ _("Reset to default rules") }}</button></p>
     </form>
   {% endif %}
-  <details>
-    <summary>{{ _("Show the rules") }}</summary>
-    <pre>{{ rules | tojson(indent=2) }}</pre>
-  </details>
 </section>
 {% endblock %}

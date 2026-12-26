@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% set title = _("Edit rule") if rule_key else _("New rule") %}
+{% block title %}{{ title }} — WhatToPack{% endblock %}
+{% macro tick(name, value, label, on) %}
+  <label class="checkbox-item"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if on %} checked{% endif %} /> {{ label }}</label>
+{% endmacro %}
+{% block content %}
+<section class="card">
+  <h2>{{ title }}</h2>
+  <form class="item-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label for="name_nl">{{ _("Name in Dutch") }}</label>
+    <input id="name_nl" name="name_nl" type="text" maxlength="180" required value="{{ values.name_nl }}" autocomplete="off" />
+    <label for="name_en">{{ _("Name in English (optional)") }}</label>
+    <input id="name_en" name="name_en" type="text" maxlength="180" value="{{ values.name_en }}" autocomplete="off" />
+    <label for="category">{{ _("Category") }}</label>
+    <select id="category" name="category">
+      {% for key, label in categories.items() %}
+        <option value="{{ key }}"{% if key == values.category %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <h3>{{ _("For whom?") }}</h3>
+    <p>{{ _("Nobody ticked: it goes on the shared list.") }}</p>
+    <div class="checkbox-group">
+      {% for key, label in person_kinds.items() %}{{ tick("for", key, label, key in values["for"]) }}{% endfor %}
+    </div>
+
+    <h3>{{ _("How many?") }}</h3>
+    <div class="amount">
+      <select name="amount" aria-label="{{ _('How many?') }}">
+        {% for key, label in amounts.items() %}
+          <option value="{{ key }}"{% if key == values.amount %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input class="quantity" name="number" type="number" min="0" max="999" value="{{ values.number }}" aria-label="{{ _('Quantity') }}" />
+      <input class="formula" name="formula" type="text" maxlength="200" value="{{ values.formula }}" placeholder="ceil(cycle / 2) + 1" aria-label="{{ _('Own formula') }}" />
+    </div>
+    <p class="hint">{{ _("Days count up to the next laundry.") }}</p>
+
+    <h3>{{ _("When?") }}</h3>
+    {% if values.advanced %}
+      <p>{{ _("This rule has conditions that do not fit in the form. You can change the text, or empty it to make the rule always count.") }}</p>
+      <textarea name="advanced" rows="8" aria-label="{{ _('When?') }}">{{ values.advanced }}</textarea>
+    {% else %}
+      <p>{{ _("Nothing ticked: always.") }}</p>
+      {% for name, (label, options) in choices.items() %}
+        <fieldset>
+          <legend>{{ label }}</legend>
+          <div class="checkbox-group">
+            {% for key, option in options.items() %}{{ tick(name, key, option, key in values["values"].get(name, [])) }}{% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+      <fieldset>
+        <legend>{{ _("Other") }}</legend>
+        <div class="checkbox-group">
+          {% for key, label in flags.items() %}{{ tick(key, "1", label, values["values"].get(key)) }}{% endfor %}
+        </div>
+      </fieldset>
+      <label for="days_ge">{{ _("Trips of at least this many days") }}</label>
+      <input id="days_ge" class="quantity" name="days_ge" type="number" min="1" max="366" value="{{ values["values"].get('days_ge', '') }}" />
+      <label for="match">{{ _("If you chose from several groups") }}</label>
+      <select id="match" name="match">
+        <option value="any"{% if values.match == "any" %} selected{% endif %}>{{ _("One of them is enough") }}</option>
+        <option value="all"{% if values.match == "all" %} selected{% endif %}>{{ _("All of them must be true") }}</option>
+      </select>
+    {% endif %}
+
+    {{ tick("last_minute", "1", _("Pack at the last minute"), values.last_minute) }}
+    <div class="actions">
+      <button class="btn btn-primary">{{ _("Save") }}</button>
+      <a href="{{ url_for('rules.rules_page') }}">{{ _("Cancel") }}</a>
+    </div>
+  </form>
+  {% if rule_key %}
+    <form method="post" action="{{ url_for('rules.delete', key=rule_key) }}" onsubmit="return confirm({{ _('Delete this rule?')|tojson|forceescape }})">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <p><button class="btn">{{ _("Delete rule") }}</button></p>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

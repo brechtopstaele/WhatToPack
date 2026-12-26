@@ -1,34 +1,36 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Trips") }} — WhatToPack{% endblock %}
+{% macro card(trip) %}
+  <div class="item">
+    <div>
+      <h3><a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}">{{ trip.name }}</a></h3>
+      <div class="trip_info">{{ trip.destination }} — {{ trip.start_date|date }} → {{ trip.end_date|date }}</div>
+    </div>
+    <div class="right">
+      <div>{% include "_weather.html" %}</div>
+      <div><span class="badge packed">{{ counts[trip.id].packed }}/{{ counts[trip.id].total }} {{ _("packed") }}</span></div>
+    </div>
+  </div>
+{% endmacro %}
 {% block content %}
 <section class="card">
   <h2>{{ _("Your trips") }}</h2>
-
-  {% if trips %}
-    <div class="list">
-      {% for trip in trips %}
-        <div class="item">
-          <div>
-            <h3><a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}">{{ trip.name }}</a></h3>
-            <div class="trip_info">{{ trip.destination }} — {{ trip.start_date|date }} → {{ trip.end_date|date }}</div>
-          </div>
-          <div class="right">
-            <div>{% include "_weather.html" %}</div>
-            <div>
-              <span class="badge packed">{{ counts[trip.id].packed }}/{{ counts[trip.id].total }} {{ _("packed") }}</span> <!--TODO: dynamically change color based on items packed-->
-            </div>
-          </div>
-        </div>
-      {% endfor %}
-    </div>
+  {% for trip in upcoming %}
+    {{ card(trip) }}
   {% else %}
-    <div class="item">
-      <p>{{ _("No trips yet.") }} <a href="{{ url_for('main.plan') }}">{{ _("Plan your first trip") }}</a>.</p>
-    </div>
+    <p>{{ _("No trips planned.") }} <a href="{{ url_for('main.plan') }}">{{ _("Plan a trip") }}</a></p>
+  {% endfor %}
+  {% if past %}
+    <details class="past">
+      <summary>{{ _("Past trips (%(count)s)", count=past|length) }}</summary>
+      {% for trip in past %}{{ card(trip) }}{% endfor %}
+    </details>
   {% endif %}
 </section>
+{% if not upcoming and not past %}
 <section class="card">
   <h2>{{ _("How it works") }}</h2>
   <p>{{ _("Plan a trip with your destination, dates and activities, and WhatToPack makes a packing list that fits the trip and the weather. The rules behind the lists are on the Rules page.") }}</p>
 </section>
+{% endif %}
 {% endblock %}
