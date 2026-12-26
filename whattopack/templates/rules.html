@@ -1,34 +1,46 @@
-
 {% extends "base.html" %}
-{% block title %}Rules — PackPal{% endblock %}
+{% block title %}{{ _("Rules") }} — WhatToPack{% endblock %}
 {% block content %}
 <section class="card">
-  <h2>Active Ruleset</h2>
-  <p class="muted">Import a JSON rules file to redefine items, conditions and quantities. Export to share.</p>
-  <div class="row">
-    <form method="get" action="{{ url_for('rules.export_rules') }}"><button class="btn">Export current rules</button></form>
-    <input id="rulesFile" type="file" accept="application/json" />
-    <button class="btn btn-primary" onclick="importRules()">Import JSON</button>
-  </div>
-  <pre>{{ rules | tojson(indent=2) }}</pre>
+  <h2>{{ _("Weather") }}</h2>
+  <p>
+    {% if weather_mode == "online" %}
+      {{ _("Weather is on: lists use the forecast, or last year's weather for trips further away.") }}
+    {% else %}
+      {{ _("Weather is off: lists use an estimate based on the season.") }}
+    {% endif %}
+  </p>
+  <form method="post" action="{{ url_for('main.toggle_weather') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button class="btn">{{ _("Turn weather off") if weather_mode == "online" else _("Turn weather on") }}</button>
+  </form>
 </section>
-{% endblock %}
-{% block scripts %}
-<script>
-async function importRules(){
-  const f = document.getElementById("rulesFile").files[0];
-  if (!f) return alert("Pick a file first.");
-  try {
-    const txt = await f.text();
-    const data = JSON.parse(txt);
-    const res = await fetch("{{ url_for('rules.import_rules') }}", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify(data)
-    });
-    if (!res.ok) { alert("Import failed"); return; }
-    location.reload();
-  } catch(e){ alert("Invalid JSON: " + e.message); }
-}
-</script>
+
+<section class="card">
+  <h2>{{ _("Packing rules") }}</h2>
+  <p>
+    {% if own_rules %}
+      {{ _("You are using your own rules (%(count)s).", count=rules["items"]|length) }}
+    {% else %}
+      {{ _("You are using the default rules (%(count)s).", count=rules["items"]|length) }}
+    {% endif %}
+    {{ _("Export them, change the file and import it again to use your own.") }}
+  </p>
+  <p><a class="btn" href="{{ url_for('rules.export_rules') }}">{{ _("Export current rules") }}</a></p>
+  <form method="post" action="{{ url_for('rules.import_rules') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input name="file" type="file" accept=".json,application/json" required aria-label="{{ _('Rules file') }}" />
+    <button class="btn btn-primary">{{ _("Import rules") }}</button>
+  </form>
+  {% if own_rules %}
+    <form method="post" action="{{ url_for('rules.reset') }}" onsubmit="return confirm({{ _('Remove your own rules and use the default rules?')|tojson|forceescape }})">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <p><button class="btn">{{ _("Reset to default rules") }}</button></p>
+    </form>
+  {% endif %}
+  <details>
+    <summary>{{ _("Show the rules") }}</summary>
+    <pre>{{ rules | tojson(indent=2) }}</pre>
+  </details>
+</section>
 {% endblock %}

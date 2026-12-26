@@ -1,11 +1,71 @@
-
 from __future__ import annotations
 from .extensions import db
+
+class Household(db.Model):
+    """The people who share trips. Everything below belongs to one household."""
+    __tablename__ = "household"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+
+class User(db.Model):
+    """An account to sign in with; not the same as a Person on a trip."""
+    __tablename__ = "user"
+
+    id = db.Column(db.Integer, primary_key=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), nullable=False, index=True)
+    household = db.relationship("Household")
+    name = db.Column(db.String(60), nullable=False)
+    name_key = db.Column(db.String(120), nullable=False, unique=True)  # name without capitals, to sign in with
+    password_hash = db.Column(db.String(255), nullable=False)
+    session_key = db.Column(db.String(32), nullable=False)  # a new one signs out every device
+    language = db.Column(db.String(5), nullable=False)
+    is_admin = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class AccountLink(db.Model):
+    """A single-use link to join a household or, with a user, to choose a new password."""
+    __tablename__ = "account_link"
+
+    id = db.Column(db.Integer, primary_key=True)
+    token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), nullable=False)
+    household = db.relationship("Household")
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    user = db.relationship("User")
+    expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+
+
+class Person(db.Model):
+    """Someone who can be ticked when planning a trip."""
+    __tablename__ = "person"
+
+    id = db.Column(db.Integer, primary_key=True)
+    # Empty only for what was made before there were accounts, until the first account claims it.
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), index=True)
+    name = db.Column(db.String(60), nullable=False)
+    kind = db.Column(db.String(10), nullable=False, default="adult")  # see i18n.PERSON_KINDS
+
+
+class Traveller(db.Model):
+    """A person as they were when the trip was planned.
+
+    A copy, so renaming, growing up or deleting a person leaves past trips alone.
+    """
+    __tablename__ = "traveller"
+
+    id = db.Column(db.Integer, primary_key=True)
+    trip_id = db.Column(db.Integer, db.ForeignKey("trip.id"), nullable=False, index=True)
+    person_id = db.Column(db.Integer, db.ForeignKey("person.id"))
+    name = db.Column(db.String(60), nullable=False)
+    kind = db.Column(db.String(10), nullable=False)
+
 
 class Trip(db.Model):
     __tablename__ = "trip"
 
     id = db.Column(db.Integer, primary_key=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), index=True)  # as in Person
     name = db.Column(db.String(140))
     destination = db.Column(db.String(140), nullable=False)
 
@@ -18,17 +78,23 @@ class Trip(db.Model):
     avg_temp_c = db.Column(db.Float)
     precip_mm = db.Column(db.Float)
     snowfall_mm = db.Column(db.Float)
-    weather_source = db.Column(db.String(40))  # 'open-meteo'|'heuristic'|'none'
+    weather_source = db.Column(db.String(40))  # see i18n.WEATHER_SOURCES
 
     # Preferences
     laundry_every_n_days = db.Column(db.Integer, default=3)
     carry_on_only = db.Column(db.Boolean, default=True)
     activities = db.Column(db.String(240), default="")  # comma-separated
 
+    stay = db.Column(db.String(20))        # see i18n.STAYS
+    transport = db.Column(db.String(20))   # see i18n.TRANSPORTS
+
     # Optional geocoded
+    country_code = db.Column(db.String(2))
     latitude = db.Column(db.Float)
     longitude = db.Column(db.Float)
 
+    travellers = db.relationship("Traveller", backref="trip", cascade="all, delete-orphan", lazy=True,
+                                 order_by="Traveller.id")
     items = db.relationship("Item", backref="trip", cascade="all, delete-orphan", lazy=True)
 
 
@@ -37,7 +103,17 @@ class Item(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     trip_id = db.Column(db.Integer, db.ForeignKey("trip.id"), nullable=False, index=True)
+    # Whose list this is on; empty for the shared list.
+    traveller_id = db.Column(db.Integer, db.ForeignKey("traveller.id"), index=True)
+    traveller = db.relationship("Traveller")
+    # Key of the rule that produced this item; its name then follows the reader's language.
+    rule_key = db.Column(db.String(80))
     name = db.Column(db.String(180), nullable=False)
     category = db.Column(db.String(80), default="Misc", index=True)
     quantity = db.Column(db.Integer, default=1)
     packed = db.Column(db.Boolean, default=False, index=True)
+
+    # How the item relates to the rules, see services/packing.py
+    from_rules = db.Column(db.Boolean, nullable=False, default=False)  # else added or changed by hand
+    edited = db.Column(db.Boolean, nullable=False, default=False)      # quantity set by hand
+    removed = db.Column(db.Boolean, nullable=False, default=False)     # deleted; stays away

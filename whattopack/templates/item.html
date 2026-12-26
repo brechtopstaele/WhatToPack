@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Edit item") }} — WhatToPack{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ _("Edit item") }}</h2>
+  <form class="item-form" method="post" action="{{ url_for('items.save_item', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <label for="name">{{ _("Name") }}</label>
+    <input id="name" name="name" type="text" maxlength="180" required value="{{ name }}" autocomplete="off" />
+    <label for="quantity">{{ _("Quantity") }}</label>
+    <input id="quantity" class="quantity" name="quantity" type="number" min="1" max="999" required value="{{ item.quantity }}" />
+    <label for="category">{{ _("Category") }}</label>
+    <select id="category" name="category">
+      {% for key, label in categories.items() %}
+        <option value="{{ key }}"{% if key == (item.category or "Misc") %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% if trip.travellers %}
+      <label for="traveller_id">{{ _("List") }}</label>
+      <select id="traveller_id" name="traveller_id">
+        <option value="">{{ _("Shared") }}</option>
+        {% for t in trip.travellers %}
+          <option value="{{ t.id }}"{% if t.id == item.traveller_id %} selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+    <div class="actions">
+      <button class="btn btn-primary">{{ _("Save") }}</button>
+      <a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}">{{ _("Cancel") }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

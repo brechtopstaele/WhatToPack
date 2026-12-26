@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Edit trip") if trip else _("Plan a trip") }} — WhatToPack{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/flatpickr/flatpickr.min.css') }}">
+{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ _("Edit trip") if trip else _("Plan your trip") }}</h2>
+  <form method="post" action="{{ url_for('main.save_trip', trip_id=trip.id) if trip else url_for('main.create_and_generate') }}" class="list">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input name="name" type="text" maxlength="140" value="{{ values.name }}" placeholder="{{ _('Trip name (optional)') }}" aria-label="{{ _('Trip name (optional)') }}" autocomplete="off" />
+
+    <div class="place-search" data-places-url="{{ url_for('places.places') }}">
+      <input id="destination" name="destination" type="text" maxlength="140" required value="{{ values.destination }}"
+             placeholder="{{ _('Destination') }}" aria-label="{{ _('Destination') }}" autocomplete="off"
+             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination_results" />
+      <input name="destination_lat" type="hidden" value="{{ values.destination_lat }}" />
+      <input name="destination_lon" type="hidden" value="{{ values.destination_lon }}" />
+      <input name="destination_country" type="hidden" value="{{ values.destination_country }}" />
+      <ul id="destination_results" class="place-results" role="listbox" aria-label="{{ _('Destination') }}" hidden></ul>
+    </div>
+
+    <label for="trip_range"><h3>{{ _("Trip date") }}</h3></label>
+    <input id="trip_range" type="text" class="date-input" placeholder="{{ _('Select date range') }}" />
+    <input type="hidden" id="start_date" name="start_date" value="{{ values.start_date }}" />
+    <input type="hidden" id="end_date" name="end_date" value="{{ values.end_date }}" />
+
+    <h3>{{ _("Who is going?") }}</h3>
+    {% if people %}
+      <div class="checkbox-group" id="people">
+        {% for person in people %}
+          <label><input type="checkbox" name="people" value="{{ person.value }}"{% if person.value in values.people %} checked{% endif %} /> {{ person.name }}</label>
+        {% endfor %}
+      </div>
+      <p><a href="{{ url_for('people.people_page') }}">{{ _("Add or change people") }}</a></p>
+    {% else %}
+      <p>{{ _("You have not added anyone yet, so this trip gets one list for one adult.") }}
+        <a href="{{ url_for('people.people_page') }}">{{ _("Add people") }}</a></p>
+    {% endif %}
+
+    <h3>{{ _("Where do you stay?") }}</h3>
+    <div class="checkbox-group">
+      {% for key, label in stay_names.items() %}
+        <label><input type="radio" name="stay" value="{{ key }}"{% if key == values.stay %} checked{% endif %} /> {{ label }}</label>
+      {% endfor %}
+    </div>
+
+    <h3 class="mt-4">{{ _("How do you travel?") }}</h3>
+    <div class="checkbox-group">
+      {% for key, label in transport_names.items() %}
+        <label><input type="radio" name="transport" value="{{ key }}"{% if key == values.transport %} checked{% endif %} /> {{ label }}</label>
+      {% endfor %}
+      <label class="plane-only"><input type="checkbox" name="carry_on_only"{% if values.carry_on_only %} checked{% endif %} /> {{ _("Carry-on only") }}</label>
+    </div>
+
+    <p><label>{{ _("Days between laundry") }} <input name="laundry_every_n_days" type="number" min="1" value="{{ values.laundry_every_n_days }}" /></label></p>
+    <div class="activities">
+      <h3>{{ _("Activities") }}</h3>
+      <div class="checkbox-group">
+        {% for key, label in activities.items() %}
+          <label><input type="checkbox" name="activities" value="{{ key }}"{% if key in values.activities %} checked{% endif %} /> {{ label }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    {% if trip %}
+      <p>{{ _("The lists are updated to match. Items you packed, added or changed stay as they are.") }}
+        {% if people %}{{ _("Untick someone and their list is removed.") }}{% endif %}</p>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">{{ _("Save") }}</button>
+        <a href="{{ url_for('main.trip_detail', trip_id=trip.id) }}">{{ _("Cancel") }}</a>
+      </div>
+    {% else %}
+      <button type="submit" class="btn btn-primary">{{ _("Generate packing list") }}</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/flatpickr/flatpickr.min.js') }}"></script>
+{% if language == "nl" %}<script src="{{ url_for('static', filename='vendor/flatpickr/nl.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='js/places.js') }}"></script>
+<script>
+  // At least one person must be ticked.
+  const people = [...document.querySelectorAll("#people input")];
+  const checkPeople = () => people[0]?.setCustomValidity(
+    people.some((p) => p.checked) ? "" : {{ _("Tick at least one person.")|tojson }}
+  );
+  people.forEach((p) => p.addEventListener("change", checkPeople));
+  checkPeople();
+
+  flatpickr("#trip_range", {
+    mode: "range",
+    altInput: true,
+    altFormat: "d/m/Y",
+    dateFormat: "Y-m-d",
+    locale: {{ ("nl" if language == "nl" else "default")|tojson }},
+    minDate: {{ first_date.isoformat()|tojson }},
+    defaultDate: {{ ([values.start_date, values.end_date] if values.start_date and values.end_date else [])|tojson }},
+    onChange: (dates, _str, fp) => {
+      document.getElementById("start_date").value = dates[0] ? fp.formatDate(dates[0], "Y-m-d") : "";
+      document.getElementById("end_date").value = dates[1] ? fp.formatDate(dates[1], "Y-m-d") : "";
+    }
+  });
+</script>
+{% endblock %}

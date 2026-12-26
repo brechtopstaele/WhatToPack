@@ -1,91 +1,117 @@
-
 {% extends "base.html" %}
-{% block title %}{{ trip.name }} — PackPal{% endblock %}
-
-{% block header %}
-  <div class="muted">
-    {{ trip.destination }} — {{ trip.start_date }} → {{ trip.end_date }}
-    • Season: {{ trip.season or "?" }}
-    • Temp: {{ trip.temp_profile or "?" }}
-    {% if trip.avg_temp_c is not none %}• {{ "%.1f"|format(trip.avg_temp_c) }} °C avg{% endif %}
-    {% if trip.precip_mm is not none %}• {{ "%.0f"|format(trip.precip_mm) }} mm precip{% endif %}
-    {% if trip.snowfall_mm is not none %}• {{ "%.0f"|format(trip.snowfall_mm) }} mm snow{% endif %}
-    {% if trip.weather_source %}<span class="badge">{{ trip.weather_source }}</span>{% endif %}
-  </div>
-{% endblock %}
+{% block title %}{{ trip.name }} — WhatToPack{% endblock %}
 
 {% block content %}
 <section class="card">
   <h2>{{ trip.name }}</h2>
+  <p>{{ trip.destination }} — {{ trip.start_date|date }} → {{ trip.end_date|date }}</p>
+  <p>
+    {% if trip.stay %}<span class="badge">{{ stay_names.get(trip.stay, "?") }}</span>{% endif %}
+    {% if trip.transport %}<span class="badge">{{ transport_names.get(trip.transport, "?") }}</span>{% endif %}
+    {% include "_weather.html" %}
+  </p>
 
-  <!-- Progress bar + packed count -->
-  <div class="progress"><div id="progressBarFill"></div></div>
-  <div id="progressText" class="muted">{{ packed }} / {{ total }} packed</div>
+  <div class="progress" role="progressbar" aria-labelledby="progressText"
+       aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ packed }}">
+    <div id="progressBarFill" style="width: {{ (100 * packed / total)|round|int if total else 0 }}%"></div>
+  </div>
+  <p id="progressText">{{ packed }} / {{ total }} {{ _("packed") }}</p>
 
-  <!-- Regenerate from rules -->
-  <div class="row">
+  <div class="actions trip-actions">
+    <a class="btn" href="{{ url_for('main.edit_trip', trip_id=trip.id) }}">{{ _("Edit trip") }}</a>
+    <form method="post" action="{{ url_for('main.refresh_weather', trip_id=trip.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button class="btn">{{ _("Refresh weather") }}</button>
+    </form>
     <form method="post" action="{{ url_for('main.regenerate_trip_items', trip_id=trip.id) }}">
-      <label>
-        <input type="checkbox" name="replace" checked /> Replace existing items
-      </label>
-      <button class="btn btn-primary" type="submit">Regenerate from rules</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button class="btn">{{ _("Regenerate from rules") }}</button>
+    </form>
+    <form method="post" action="{{ url_for('main.delete_trip', trip_id=trip.id) }}"
+          onsubmit="return confirm({{ _('Delete this trip and its lists?')|tojson|forceescape }})">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button class="btn">{{ _("Delete trip") }}</button>
     </form>
   </div>
 </section>
 
+{% macro list_name(list) -%}
+  {% if list.traveller %}{{ list.traveller.name }}{% elif trip.travellers %}{{ _("Shared") }}{% else %}{{ _("Packing list") }}{% endif %}
+{%- endmacro %}
+
+{% if trip.travellers %}
 <section class="card">
-  <h3>Packing Items</h3>
+  <h3>{{ _("Packing lists") }}</h3>
+  <div class="list-links" role="navigation" aria-label="{{ _('Packing lists') }}">
+    {% for list in lists %}
+      <a class="badge" href="#list-{{ loop.index }}">{{ list_name(list) }} <span data-count="{{ loop.index }}">{{ list.packed }}/{{ list.total }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
-  {% for cat, items in grouped.items() %}
+{% for list in lists %}
+<details class="card packing-list" id="list-{{ loop.index }}" data-list="{{ loop.index }}" open>
+  <summary>{{ list_name(list) }}{% if list.traveller and list.traveller.kind != "adult" %} ({{ person_kinds.get(list.traveller.kind, "")|lower }}){% endif %}
+    <span data-count="{{ loop.index }}">{{ list.packed }}/{{ list.total }}</span></summary>
+
+  {% for cat, items in list.grouped.items() %}
     {% if items %}
-      <h4>
-        <span>{{ cat }}</span>
+      <h4 class="category">
+        <span>{{ category_label(cat) }}</span>
 
-        <!-- This category-wide action still posts to server (optional).
-             You could also convert it to fetch if you add an /api endpoint. -->
-        <form method="post" action="{{ url_for('main.mark_category_packed', trip_id=trip.id) }}">
+        <form method="post" action="{{ url_for('items.mark_category_packed', trip_id=trip.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <input type="hidden" name="category" value="{{ cat }}" />
-          <button class="btn">Mark all packed</button>
+          {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
+          <button class="btn">{{ _("Mark all packed") }}</button>
         </form>
       </h4>
 
       <div class="list">
         {% for i in items %}
-          <!-- Each row carries its item id in data attributes -->
           <div class="item{% if i.packed %} is-packed{% endif %}" id="item-{{ i.id }}" data-item-id="{{ i.id }}">
-            <!-- Toggle packed (AJAX) -->
-            <button class="btn toggle-packed" title="Toggle packed">{{ "✓" if i.packed else "☐" }}</button>
-
-            <div>
-              <strong class="item-name">{{ i.name }}</strong>
-              <div class="muted">×<span class="item-qty">{{ i.quantity }}</span></div>
+            <button class="btn toggle-packed" aria-pressed="{{ 'true' if i.packed else 'false' }}"
+                    title="{{ _('Packed or not') }}" aria-label="{{ _('Packed or not') }}: {{ item_label(i) }}">{{ "✓" if i.packed else "☐" }}</button>
+            <div class="item-text">
+              <strong class="item-name">{{ item_label(i) }}</strong>
+              <div>×<span class="item-qty">{{ i.quantity }}</span></div>
             </div>
-
-            <span class="badge">{{ i.category }}</span>
-
             <div class="right">
-              <!-- Quantity -/+ (AJAX) -->
-              <button class="btn qty-dec" title="Decrease">−</button>
-              <button class="btn qty-inc" title="Increase">+</button>
-
-              <!-- Delete (AJAX) -->
-              <button class="btn btn-danger delete-item" title="Delete">Delete</button>
+              <button class="btn qty-dec" title="{{ _('Fewer') }}" aria-label="{{ _('Fewer') }}">−</button>
+              <button class="btn qty-inc" title="{{ _('More') }}" aria-label="{{ _('More') }}">+</button>
+              <a class="btn" href="{{ url_for('items.edit_page', item_id=i.id) }}" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}: {{ item_label(i) }}">✎</a>
+              <button class="btn btn-danger delete-item" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}: {{ item_label(i) }}">✕</button>
             </div>
           </div>
         {% endfor %}
       </div>
     {% endif %}
   {% endfor %}
-</section>
+
+  <form class="add-item" method="post" action="{{ url_for('items.add_item', trip_id=trip.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
+    <input name="name" type="text" maxlength="180" required placeholder="{{ _('Add an item') }}" aria-label="{{ _('Add an item') }}" autocomplete="off" />
+    <input class="quantity" name="quantity" type="number" min="1" max="999" value="1" aria-label="{{ _('Quantity') }}" />
+    <select name="category" aria-label="{{ _('Category') }}">
+      {% for key, label in categories.items() %}
+        <option value="{{ key }}"{% if key == "Misc" %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn">{{ _("Add") }}</button>
+  </form>
+</details>
+{% endfor %}
 
 <section class="card">
-  <h3>Import/Export Items</h3>
+  <h3>{{ _("Import or export") }}</h3>
   <div class="row">
     <form method="get" action="{{ url_for('main.export_trip', trip_id=trip.id) }}">
-      <button class="btn">Export JSON</button>
+      <button class="btn">{{ _("Export") }}</button>
     </form>
     <input id="importFile" type="file" accept="application/json" />
-    <button class="btn" id="importBtn">Import</button>
+    <button class="btn" id="importBtn">{{ _("Import") }}</button>
   </div>
 </section>
 {% endblock %}
@@ -93,28 +119,86 @@
 {% block scripts %}
 <script>
 (function() {
-  const tripId = {{ trip.id }};
+  const text = {{ {
+    "packed": _("packed"),
+    "failed": _("That did not work. Please try again."),
+    "confirmDelete": _("Delete this item?"),
+    "chooseFile": _("Choose a file first."),
+    "importFailed": _("The import failed. Is this a list exported from WhatToPack?"),
+  }|tojson }};
   const progressBarFill = document.getElementById("progressBarFill");
   const progressText = document.getElementById("progressText");
 
   function updateProgress(packed, total) {
     const pct = total ? Math.round((packed / total) * 100) : 0;
     if (progressBarFill) progressBarFill.style.width = pct + "%";
-    if (progressText) progressText.textContent = `${packed} / ${total} packed`;
+    progressBarFill?.parentElement.setAttribute("aria-valuenow", packed);
+    progressBarFill?.parentElement.setAttribute("aria-valuemax", total);
+    if (progressText) progressText.textContent = `${packed} / ${total} ${text.packed}`;
+    document.querySelectorAll("[data-list]").forEach((list) => {
+      const count = `${list.querySelectorAll(".item.is-packed").length}/${list.querySelectorAll(".item").length}`;
+      document.querySelectorAll(`[data-count="${list.dataset.list}"]`).forEach((el) => { el.textContent = count; });
+    });
   }
 
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  let structure = {{ structure|tojson }};
+  let changes = 0;  // counts what this page sent, so an older answer never overwrites it
+
   async function postJSON(url, bodyObj) {
+    changes++;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: bodyObj ? JSON.stringify(bodyObj) : null
-    });
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify(bodyObj || {})
+    }).finally(() => { changes++; });
+    if (res.status === 401) location.reload();  // signed out: shows the sign-in page
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
       throw new Error(`HTTP ${res.status} ${txt}`);
     }
     return res.json();
   }
+
+  function showPacked(row, packed) {
+    const btn = row.querySelector(".toggle-packed");
+    btn.textContent = packed ? "✓" : "☐";
+    btn.setAttribute("aria-pressed", packed);
+    row.classList.toggle("is-packed", packed);
+  }
+
+  // Show what others change on this trip
+  async function refresh() {
+    if (document.hidden) return;
+    const before = changes;
+    try {
+      const res = await fetch({{ url_for('main.trip_state', trip_id=trip.id)|tojson }}, { headers: { 'Accept': 'application/json' } });
+      if (before !== changes) return;
+      const typing = [...document.querySelectorAll('.add-item [name="name"]')].some((i) => i.value)
+        || document.getElementById("importFile").files.length;
+      if (!res.ok) {
+        if ([401, 404].includes(res.status) && !typing) location.reload();
+        return;
+      }
+      const state = await res.json();
+      if (before !== changes) return;
+      if (state.structure !== structure) {
+        if (!typing) location.reload();
+        return;
+      }
+      document.querySelectorAll("[data-item-id]").forEach((row) => {
+        const item = state.items[row.dataset.itemId];
+        if (!item) return;
+        showPacked(row, item.packed);
+        row.querySelector(".item-qty").textContent = item.quantity;
+      });
+      updateProgress(state.progress.packed, state.progress.total);
+    } catch (err) {
+      // No connection right now; the next round tries again.
+    }
+  }
+  setInterval(refresh, 10000);
+  document.addEventListener("visibilitychange", refresh);
 
   // Toggle packed (no reload)
   document.querySelectorAll(".toggle-packed").forEach(btn => {
@@ -127,15 +211,13 @@
       btn.disabled = true;
 
       try {
-        const data = await postJSON(`/api/items/${itemId}/toggle`);
-        // Update icon ✓ / ☐ and row style
-        btn.textContent = data.packed ? "✓" : "☐";
-        row.classList.toggle("is-packed", data.packed);
+        const data = await postJSON(`/api/items/${itemId}/toggle`, { packed: !row.classList.contains("is-packed") });
+        showPacked(row, data.packed);
         // Update progress
         if (data.progress) updateProgress(data.progress.packed, data.progress.total);
       } catch (err) {
         console.error(err);
-        alert("Toggle failed; please try again.");
+        alert(text.failed);
       } finally {
         btn.disabled = false;
       }
@@ -158,7 +240,7 @@
         row.querySelector(".item-qty").textContent = data.quantity;
       } catch (err) {
         console.error(err);
-        alert("Quantity update failed; please try again.");
+        alert(text.failed);
       } finally {
         btn.disabled = false;
       }
@@ -172,7 +254,7 @@
       const row = e.target.closest(".item");
       const itemId = row.dataset.itemId;
 
-      if (!confirm("Delete this item?")) return;
+      if (!confirm(text.confirmDelete)) return;
 
       // optimistic UI (optional): disable briefly
       btn.disabled = true;
@@ -181,11 +263,12 @@
         const data = await postJSON(`/api/items/${itemId}/delete`);
         // Remove row from DOM
         row.remove();
+        structure = data.structure;
         // Update progress if server returned it
         if (data.progress) updateProgress(data.progress.packed, data.progress.total);
       } catch (err) {
         console.error(err);
-        alert("Delete failed; please try again.");
+        alert(text.failed);
       } finally {
         btn.disabled = false;
       }
@@ -195,16 +278,14 @@
   // Import items (existing server route; keeps a tiny fetch UX)
   document.getElementById("importBtn")?.addEventListener("click", async () => {
     const f = document.getElementById("importFile").files[0];
-    if (!f) return alert("Pick a file first.");
+    if (!f) return alert(text.chooseFile);
 
     try {
-      const text = await f.text();
-      const data = JSON.parse(text);
+      const data = JSON.parse(await f.text());
 
-      // Reuse existing server route (it redirects). We can do a fetch & reload.
       const res = await fetch(`{{ url_for('main.import_trip', trip_id=trip.id) }}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRFToken": csrf },
         body: JSON.stringify(data)
       });
 
@@ -212,7 +293,8 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       location.reload();
     } catch (e) {
-      alert("Import failed: " + e.message);
+      console.error(e);
+      alert(text.importFailed);
     }
   });
 })();

@@ -149,6 +149,13 @@ nav a:hover {
   color: var(--primary);
 }
 
+nav .language button {
+  padding: .3rem .6rem;
+  background: none;
+  border: 2px solid var(--primary);
+  color: var(--primary);
+}
+
 nav:has(a:hover) a:not(:hover) {
   opacity: 0.3;
 }
@@ -158,11 +165,11 @@ nav:has(a:hover) a:not(:hover) {
 label { font-weight: 600; }
 
 input[type="text"],
+input[type="password"],
 input[type="date"],
 input[type="number"],
 select,
-textarea
-.mapbox-search-box {
+textarea {
   width: 100%;
   padding: var(--spacing-3) var(--spacing-4);
   border: 3px solid var(--primary) !important;
@@ -189,7 +196,7 @@ input::placeholder { color: var(--text-muted); }
 .checkbox-group {
   display: grid;
   gap: var(--spacing-3);
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 .checkbox-item { display: flex; align-items: center; gap: var(--spacing-2); }
 
@@ -197,6 +204,27 @@ input::placeholder { color: var(--text-muted); }
   margin-top: var(--spacing-4);
   margin-bottom: var(--spacing-4);
 }
+
+/* Destination suggestions */
+.place-search { position: relative; }
+.place-results {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% - var(--spacing-4));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  border-top: none;
+}
+.place-results li { padding: var(--spacing-3) var(--spacing-4); cursor: pointer; }
+.place-results li:hover,
+.place-results li[aria-selected="true"] { background: #e8ebee; }
 
 /* date picker */
 .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange, .flatpickr-day.selected.inRange, .flatpickr-day.startRange.inRange, .flatpickr-day.endRange.inRange, .flatpickr-day.selected:focus, .flatpickr-day.startRange:focus, .flatpickr-day.endRange:focus, .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover, .flatpickr-day.selected.prevMonthDay, .flatpickr-day.startRange.prevMonthDay, .flatpickr-day.endRange.prevMonthDay, .flatpickr-day.selected.nextMonthDay, .flatpickr-day.startRange.nextMonthDay, .flatpickr-day.endRange.nextMonthDay {
@@ -276,3 +304,54 @@ th { text-align: left; color: var(--text-muted); font-weight: 700; }
 }
 .hero h1 { font-size: 2rem; margin-bottom: var(--spacing-3); }
 .hero p { color: var(--text-muted); }
+
+/* Carry-on only matters when flying */
+form:not(:has([name="transport"][value="plane"]:checked)) .plane-only { display: none; }
+
+/* People and their lists */
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-3); margin-bottom: var(--spacing-3); }
+.person input[type="text"] { flex: 1 1 12rem; width: auto; margin: 0; }
+.person select { width: auto; margin: 0; }
+.list-links { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.list-links a { text-decoration: none; font-size: 1rem; padding: .4rem .8rem; }
+.packing-list > summary { cursor: pointer; font-size: 1.25rem; font-weight: 700; }
+.packing-list h4 { margin: var(--spacing-5) 0 var(--spacing-3); }
+
+.packing-list .category { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-2); }
+
+/* Items */
+.item[data-item-id] { align-items: center; gap: var(--spacing-3); padding: var(--spacing-3); margin-bottom: var(--spacing-2); }
+.item-text { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.item[data-item-id] .btn { color: var(--primary); min-width: 2.5rem; min-height: 2.5rem; padding: 0 var(--spacing-2); }
+.item.is-packed .item-text { opacity: .65; text-decoration: line-through; }
+.add-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-4); }
+.add-item input, .add-item select { margin: 0; }
+.add-item input[type="text"] { flex: 2 1 12rem; width: auto; }
+.add-item select { flex: 1 1 10rem; width: auto; }
+input.quantity { width: 5.5rem; }
+
+/* Accounts */
+.account form { max-width: 26rem; }
+.person strong { flex: 1 1 10rem; }
+
+/* Trip page */
+a.btn { font: 600 .84rem Arial, sans-serif; color: #000; }
+.item-form label { display: block; }
+.progress { height: .75rem; background: var(--surface); border: 2px solid var(--primary); border-radius: 999px; overflow: hidden; }
+#progressBarFill { height: 100%; background: var(--primary-contrast); transition: width .2s; }
+#progressText { margin: var(--spacing-2) 0 0; }
+.trip-actions { flex-wrap: wrap; }
+
+/* Phones */
+@media (max-width: 680px) {
+  .container { padding: var(--spacing-3); }
+  .card { padding: var(--spacing-3); }
+  .item[data-item-id] { gap: var(--spacing-2); padding: var(--spacing-2); }
+  .item[data-item-id] .right { gap: .25rem; }
+  .item[data-item-id] .qty-dec, .item[data-item-id] .qty-inc { display: none; } /* the edit page sets the quantity */
+  .item:not([data-item-id]) { flex-wrap: wrap; gap: var(--spacing-3); }
+  .trip_info { white-space: normal; }
+  .item:not([data-item-id]) .right { margin-left: 0; flex-wrap: wrap; }
+  .container.header { flex-wrap: wrap; gap: var(--spacing-3); }
+  nav { flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-3) var(--spacing-5); }
+}

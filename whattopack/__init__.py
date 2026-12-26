@@ -1,51 +1,83 @@
-
 from __future__ import annotations
+
+import os
+import secrets
 from pathlib import Path
+from typing import Any, Mapping, Optional
+
 from flask import Flask
 from flask_migrate import Migrate
-from .extensions import db
-from .models import Trip, Item  # ensure models are imported for create_all
+from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from .blueprints.account import init_accounts
+from .blueprints.items import bp as items_bp
 from .blueprints.main import bp as main_bp
+from .blueprints.people import bp as people_bp
+from .blueprints.places import bp as places_bp
 from .blueprints.rules import bp as rules_bp
-from .blueprints.geocode import bp as geocode_bp
-from .services.rules_storage import get_weather_mode
+from .extensions import db
+from .i18n import init_i18n
+from .services.settings import get_weather_mode
+
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
 
-def create_app() -> Flask:
-    app = Flask(__name__, instance_relative_config=True)
-    app.config["SECRET_KEY"] = "change-this-in-production"
+def _secret_key(instance_dir: Path) -> str:
+    """Use SECRET_KEY from the environment, or a random key kept in the instance folder."""
+    key = os.environ.get("SECRET_KEY")
+    if key:
+        return key
+    path = instance_dir / "secret_key"
+    if not path.exists():
+        path.write_text(secrets.token_hex(32), encoding="utf-8")
+        path.chmod(0o600)
+    return path.read_text(encoding="utf-8").strip()
 
-    # Windows/Docker safe instance folder
+
+def create_app(config: Optional[Mapping[str, Any]] = None, instance_path: Optional[str] = None) -> Flask:
+    app = Flask(
+        __name__, instance_relative_config=True,
+        instance_path=instance_path or os.environ.get("WHATTOPACK_DATA"),
+    )
     instance_dir = Path(app.instance_path)
     instance_dir.mkdir(parents=True, exist_ok=True)
 
-    # SQLite file under instance/
-    db_path = instance_dir / "packpal.sqlite"
-    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path.as_posix()}"
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    app.config["SECRET_KEY"] = _secret_key(instance_dir)
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
+        "DATABASE_URL", f"sqlite:///{(instance_dir / 'packpal.sqlite').as_posix()}"
+    )
+    app.config["HOME_COUNTRY"] = os.environ.get("HOME_COUNTRY", "BE").strip().upper()
+    app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["WTF_CSRF_TIME_LIMIT"] = None  # forms work as long as you are signed in
+    if os.environ.get("BEHIND_HTTPS") == "1":
+        # A proxy on this machine handles HTTPS and passes on the address people use.
+        app.config["SESSION_COOKIE_SECURE"] = True
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    app.config.update(config or {})
 
-    # Init extensions
     db.init_app(app)
+    Migrate(app, db, directory=str(MIGRATIONS_DIR))
+    init_i18n(app)
+    CSRFProtect(app)
+    init_accounts(app)
 
-    # Create tables on first run
-    with app.app_context():
-        db.create_all()
-
-    # Migrations
-    migrate = Migrate(app, db)
-
-    # Register blueprints
     app.register_blueprint(main_bp)
+    app.register_blueprint(items_bp)
+    app.register_blueprint(people_bp)
     app.register_blueprint(rules_bp)
-    app.register_blueprint(geocode_bp)
+    app.register_blueprint(places_bp)
 
-    # Context processor: inject weather_mode into all templates
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        return response
+
     @app.context_processor
     def inject_globals():
-        try:
-            mode = get_weather_mode()
-        except Exception:
-            mode = "offline"
-        return {"weather_mode": mode}
+        return {"weather_mode": get_weather_mode()}
 
     return app

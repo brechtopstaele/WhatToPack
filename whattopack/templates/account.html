@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Account") }} — WhatToPack{% endblock %}
+{% block content %}
+{% if link %}
+<section class="card">
+  <h2>{{ _("New password for %(name)s", name=link_for) if link_for else _("Invitation") }}</h2>
+  <p>{{ _("Send this link yourself. It works once, for %(days)s days, and is shown only now.", days=link_days) }}</p>
+  <input type="text" readonly value="{{ link }}" aria-label="{{ _('Link') }}" onfocus="this.select()" />
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ g.user.name }}</h2>
+  <form method="post" action="{{ url_for('account.log_out') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button class="btn">{{ _("Sign out") }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ _("Household accounts") }}</h2>
+  <p>{{ _("Everyone here sees and changes the same trips.") }}</p>
+  {% for member in members %}
+    <div class="person">
+      <strong>{{ member.name }}{% if member.is_admin %} ({{ _("manager") }}){% endif %}</strong>
+      {% if g.user.is_admin and member.id != g.user.id %}
+        <form method="post" action="{{ url_for('account.reset_member', user_id=member.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button class="btn">{{ _("Link for a new password") }}</button>
+        </form>
+        <form method="post" action="{{ url_for('account.remove_member', user_id=member.id) }}"
+              onsubmit="return confirm({{ _('Remove this account?')|tojson|forceescape }})">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button class="btn">{{ _("Delete") }}</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if g.user.is_admin %}
+    <form method="post" action="{{ url_for('account.invite') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button class="btn btn-primary">{{ _("Invite someone to this household") }}</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="card account">
+  <h2>{{ _("Change password") }}</h2>
+  <form class="item-form" method="post" action="{{ url_for('account.change_password') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="hidden" autocomplete="username" value="{{ g.user.name }}" />
+    <label for="current">{{ _("Current password") }}</label>
+    <input id="current" name="current" type="password" required autocomplete="current-password" />
+    <label for="password">{{ _("New password (at least %(count)s characters)", count=min_password) }}</label>
+    <input id="password" name="password" type="password" minlength="{{ min_password }}" maxlength="200" required autocomplete="new-password" />
+    <button class="btn">{{ _("Save") }}</button>
+  </form>
+</section>
+{% endblock %}
