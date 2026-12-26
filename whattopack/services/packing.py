@@ -1,6 +1,7 @@
 """Keeps a trip's lists in step with the rules without undoing what people changed."""
 from __future__ import annotations
 
+import hashlib
 from collections import defaultdict
 from typing import Optional
 
@@ -21,6 +22,14 @@ def visible_items(trip_id: int):
 def progress(trip_id: int) -> dict:
     items = visible_items(trip_id)
     return {"packed": items.filter_by(packed=True).count(), "total": items.count()}
+
+
+def structure(trip: Trip) -> str:
+    """Changes when the trip page has to be loaded again: anything but ticks and quantities."""
+    parts = [trip.name, trip.destination, trip.start_date, trip.end_date, trip.weather_source, trip.avg_temp_c]
+    parts += [(t.id, t.name, t.kind) for t in trip.travellers]
+    parts += [(i.id, i.traveller_id, i.category, i.name, i.rule_key) for i in visible_items(trip.id).order_by(Item.id)]
+    return hashlib.sha256(repr(parts).encode()).hexdigest()[:16]
 
 
 def _identity(traveller: Optional[Traveller], key: Optional[str], name: str):

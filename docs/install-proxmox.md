@@ -1,0 +1,137 @@
+# Install WhatToPack on Proxmox
+
+You get a small container that runs the app, a private address your family can open on
+their phones, and a nightly backup. Nothing is open to the internet.
+
+The app and its installer were tested on Ubuntu 24.04. The Proxmox and Tailscale steps come
+from their documentation, so a screen may look a little different.
+
+## 1. Make the container
+
+In the Proxmox web page:
+
+1. Pick your storage (often `local`) > **CT Templates** > **Templates**, and download the
+   newest `debian-13-standard`.
+2. Click **Create CT** and fill in:
+   - Hostname: `whattopack`. This becomes the first part of the web address.
+   - Keep **Unprivileged container** and **Nesting** ticked.
+   - Disk 8 GB, 1 core, memory 1024 MB
+   - Network: IPv4 **DHCP**
+3. Do not start it yet. Open the container > **Resources** > **Add** > **Device Passthrough**,
+   and enter `/dev/net/tun`. Tailscale needs this.
+4. Under **Options**, turn on **Start at boot**. Then start the container.
+
+## 2. Install the app
+
+Open the container's **Console**, sign in as `root`, and run:
+
+```bash
+apt-get update && apt-get install -y git curl
+```
+
+```bash
+git clone https://github.com/brechtopstaele/WhatToPack.git /opt/whattopack
+```
+
+```bash
+bash /opt/whattopack/deploy/install.sh
+```
+
+It ends with "WhatToPack is running." The app only listens inside the container; the next
+step makes it reachable.
+
+## 3. Make it reachable with Tailscale
+
+[Tailscale](https://tailscale.com/) is a private network between your devices. The free plan
+is for up to 6 users.
+
+In the container:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+```
+
+```bash
+tailscale up
+```
+
+Open the link it shows and sign in. Then:
+
+```bash
+tailscale serve --bg 8000
+```
+
+The first time, this may show a link to turn on HTTPS for your network. Open it, agree, and run
+the command again. Certificates are listed publicly, so the name of the machine and of your
+Tailscale network can be seen by others. The app itself cannot.
+
+It answers with your address, like `https://whattopack.your-network.ts.net`. It keeps working
+after a restart.
+
+In the [Tailscale admin page](https://login.tailscale.com/admin/machines), open the menu of
+`whattopack` and choose **Disable key expiry**. Otherwise the app drops off the network after a
+few months.
+
+## 4. Make the accounts
+
+1. Install Tailscale on your phone or computer and sign in to the same network.
+2. Open your address. Make the first account straight away: whoever does so manages the household.
+3. Add everyone who travels under **Personen**.
+4. Invite the others to your Tailscale network, from the **Users** page of the admin page, and
+   have them install Tailscale.
+5. In WhatToPack, go to **Account** > **Iemand uitnodigen voor dit gezin** and send them the link.
+
+On a phone, "Add to Home Screen" in the browser menu gives the app its own icon.
+
+## 5. Back it up, and test it once
+
+1. In Proxmox, go to **Datacenter** > **Backup** > **Add**. Choose a storage, a time at night and
+   this container. Under **Retention**, keep for example 7 daily and 4 weekly backups. Preferably
+   use a storage on another disk or machine.
+2. Select the job and click **Run now**.
+3. Test a restore: open the storage > **Backups**, select the backup and click **Restore**. Choose
+   a new container number and leave **Start after restore** off.
+4. Remove the network device of the restored container before you start it. Otherwise two
+   machines use the same Tailscale identity.
+5. Start it, open its console and run the command below. It should print the number of trips.
+   Then delete the restored container.
+
+```bash
+/opt/whattopack/.venv/bin/python -c "import sqlite3; print(sqlite3.connect('/var/lib/whattopack/packpal.sqlite').execute('select count(*) from trip').fetchone()[0])"
+```
+
+## Later
+
+**Update** to the newest version. This first copies the database to
+`/var/lib/whattopack/before-update`.
+
+```bash
+bash /opt/whattopack/deploy/install.sh
+```
+
+**Forgot the manager's password?** Other people get a new link from the Account page. For your own:
+
+```bash
+cd /opt/whattopack && runuser -u whattopack -- env WHATTOPACK_DATA=/var/lib/whattopack .venv/bin/flask --app app reset-link YOUR_NAME
+```
+
+**Something wrong?** See what the app reported:
+
+```bash
+journalctl -u whattopack -n 50
+```
+
+**Settings** are in `/etc/whattopack.env`; the README lists them. After a change:
+
+```bash
+systemctl restart whattopack
+```
+
+**Tailscale does not start** and mentions `tun`: some Proxmox versions do not pass the device on.
+Remove it from Resources, add these two lines to `/etc/pve/lxc/NUMBER.conf` on the Proxmox machine
+itself, and stop and start the container.
+
+```
+lxc.cgroup2.devices.allow: c 10:200 rwm
+lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file
+```

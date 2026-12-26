@@ -7,6 +7,8 @@ from flask_migrate import upgrade
 from whattopack import create_app
 from whattopack.services import places
 
+PASSWORD = "correct horse battery"
+
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
@@ -20,15 +22,22 @@ def no_network(monkeypatch):
 @pytest.fixture
 def app(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    app = create_app({"TESTING": True}, instance_path=str(tmp_path / "instance"))
+    app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False}, instance_path=str(tmp_path / "instance"))
     with app.app_context():
         upgrade()
     return app
 
 
+def sign_up(app, name="Ann"):
+    """A browser signed in with the first account."""
+    client = app.test_client()
+    client.post("/setup", data={"name": name, "password": PASSWORD})
+    return client
+
+
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    return sign_up(app)
 
 
 @pytest.fixture

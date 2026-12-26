@@ -13,6 +13,7 @@
   <p>{{ _("Everyone you add here can be ticked when you plan a trip, and gets their own list.") }}</p>
   {% for person in people %}
     <form class="person" method="post" action="{{ url_for('people.change_person', person_id=person.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <input name="name" type="text" maxlength="60" required value="{{ person.name }}" aria-label="{{ _('Name') }}" />
       {{ kind_select(person.kind) }}
       <button class="btn">{{ _("Save") }}</button>
@@ -24,6 +25,7 @@
 <section class="card">
   <h3>{{ _("Add someone") }}</h3>
   <form class="person" method="post" action="{{ url_for('people.add_person') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <input name="name" type="text" maxlength="60" required placeholder="{{ _('Name') }}" aria-label="{{ _('Name') }}" autocomplete="off" />
     {{ kind_select("adult") }}
     <button class="btn btn-primary">{{ _("Add") }}</button>

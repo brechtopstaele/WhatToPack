@@ -1,0 +1,251 @@
+"""Signing in, and the accounts of a household."""
+from __future__ import annotations
+
+import hmac
+from functools import wraps
+from typing import Optional
+
+import click
+from flask import (
+    Blueprint, Flask, abort, flash, g, jsonify, make_response, redirect, render_template, request, session, url_for,
+)
+from flask_babel import gettext as _
+from flask_wtf.csrf import CSRFError
+
+from ..extensions import db
+from ..i18n import current_language
+from ..models import User
+from ..services.accounts import (
+    LINK_DAYS, MIN_PASSWORD, AccountError, check_login, create_first_account, create_link, find_link, find_user,
+    needs_setup, remove_user, set_password, use_link,
+)
+
+bp = Blueprint("account", __name__)
+
+# Everything else needs an account.
+PUBLIC_ENDPOINTS = {
+    "static", "main.set_language", "account.login", "account.log_in", "account.setup", "account.create_first",
+    "account.join", "account.accept",
+}
+
+
+def _signed_in_user() -> Optional[User]:
+    user = db.session.get(User, session["user_id"]) if "user_id" in session else None
+    if user and hmac.compare_digest(user.session_key, session.get("session_key", "")):
+        return user
+    return None
+
+
+def _sign_in(user: User) -> None:
+    session.clear()
+    session.permanent = True
+    session.update(user_id=user.id, session_key=user.session_key, language=user.language)
+
+
+def _wants_json() -> bool:
+    return request.path.startswith("/api/") or request.is_json
+
+
+def _local_path(path: str) -> str:
+    """Only ever continue to a page of this app."""
+    if path.startswith("/") and not path.startswith(("//", "/\\")) and path.isprintable():
+        return path
+    return url_for("main.list_trips")
+
+
+def init_accounts(app: Flask) -> None:
+    app.register_blueprint(bp)
+
+    @app.before_request
+    def require_account():
+        g.user = None if request.endpoint == "static" else _signed_in_user()
+        if g.user or request.endpoint in PUBLIC_ENDPOINTS:
+            return None
+        if _wants_json():
+            return jsonify({"ok": False, "error": _("Sign in again.")}), 401
+        if needs_setup():
+            return redirect(url_for("account.setup"))
+        came_from = request.full_path.rstrip("?") if request.method == "GET" and request.path != "/" else None
+        return redirect(url_for("account.login", next=came_from))
+
+    @app.errorhandler(CSRFError)
+    def refused_form(error):
+        message = _("This page was open for too long. Please try again.")
+        if _wants_json():
+            return jsonify({"ok": False, "error": message}), 400
+        return render_template("message.html", message=message), 400
+
+    @app.cli.command("reset-link")
+    @click.argument("name")
+    def reset_link(name):
+        """Print a link with which NAME can choose a new password."""
+        user = find_user(name)
+        if not user:
+            raise click.ClickException(f"There is no account called {name!r}.")
+        token = create_link(user.household_id, user)
+        with app.test_request_context():
+            path = url_for("account.join", token=token)
+        click.echo(f"Open this on your WhatToPack address, within {LINK_DAYS} days:\n{path}")
+
+
+def admin_only(view):
+    @wraps(view)
+    def checked(*args, **kwargs):
+        if not g.user.is_admin:
+            abort(403)
+        return view(*args, **kwargs)
+    return checked
+
+
+@bp.get("/login")
+def login():
+    if g.user:
+        return redirect(url_for("main.list_trips"))
+    if needs_setup():
+        return redirect(url_for("account.setup"))
+    return render_template("login.html", next=request.args.get("next", ""), name="")
+
+
+@bp.post("/login")
+def log_in():
+    name, next_page = request.form.get("name", ""), request.form.get("next", "")
+    user = check_login(name, request.form.get("password", ""))
+    if not user:
+        flash(_("This name and password do not match."), "error")
+        return render_template("login.html", next=next_page, name=name), 401
+    _sign_in(user)
+    return redirect(_local_path(next_page))
+
+
+@bp.post("/logout")
+def log_out():
+    language = current_language()
+    session.clear()
+    session["language"] = language
+    return redirect(url_for("account.login"))
+
+
+def _choose(title: str, intro: str, ask_name: bool, name: str = "", status: int = 200):
+    return render_template(
+        "choose_password.html", title=title, intro=intro, ask_name=ask_name, name=name, min_password=MIN_PASSWORD,
+    ), status
+
+
+def _setup_page(**kwargs):
+    return _choose(
+        _("Welcome"), _("Make the first account. You can invite the others afterwards."), ask_name=True, **kwargs,
+    )
+
+
+@bp.get("/setup")
+def setup():
+    return _setup_page() if needs_setup() else redirect(url_for("account.login"))
+
+
+@bp.post("/setup")
+def create_first():
+    if not needs_setup():
+        return redirect(url_for("account.login"))
+    name = request.form.get("name", "")
+    try:
+        user = create_first_account(name, request.form.get("password", ""), current_language())
+    except AccountError as exc:
+        flash(str(exc), "error")
+        return _setup_page(name=name, status=400)
+    _sign_in(user)
+    return redirect(url_for("people.people_page"))
+
+
+def _link_or_message(token: str):
+    link = find_link(token)
+    if not link:
+        abort(_message(_("This link does not work any more. Ask for a new one."), 404))
+    return link
+
+
+def _message(message: str, status: int):
+    return make_response(render_template("message.html", message=message), status)
+
+
+def _join_page(link, **kwargs):
+    if link.user:
+        intro = _("Choose a new password for %(name)s.", name=link.user.name)
+        return _choose(_("New password"), intro, ask_name=False, **kwargs)
+    return _choose(_("Welcome"), _("Make your account to see and tick off the packing lists."), ask_name=True, **kwargs)
+
+
+@bp.get("/join/<token>")
+def join(token):
+    return _join_page(_link_or_message(token))
+
+
+@bp.post("/join/<token>")
+def accept(token):
+    link = _link_or_message(token)
+    name = request.form.get("name", "")
+    try:
+        user = use_link(link, name, request.form.get("password", ""), current_language())
+    except AccountError as exc:
+        flash(str(exc), "error")
+        return _join_page(link, name=name, status=400)
+    _sign_in(user)
+    return redirect(url_for("main.list_trips"))
+
+
+def _account_page(**kwargs):
+    members = User.query.filter_by(household_id=g.user.household_id).order_by(User.id).all()
+    return render_template(
+        "account.html", members=members, min_password=MIN_PASSWORD, link_days=LINK_DAYS, **kwargs,
+    )
+
+
+def _get_member(user_id: int) -> User:
+    return User.query.filter_by(id=user_id, household_id=g.user.household_id).first_or_404()
+
+
+@bp.get("/account")
+def account_page():
+    return _account_page()
+
+
+@bp.post("/account/password")
+def change_password():
+    if not check_login(g.user.name, request.form.get("current", "")):
+        flash(_("Your current password is not right."), "error")
+        return _account_page(), 400
+    try:
+        set_password(g.user, request.form.get("password", ""))
+    except AccountError as exc:
+        flash(str(exc), "error")
+        return _account_page(), 400
+    db.session.commit()
+    _sign_in(g.user)
+    flash(_("Your password was changed. Other devices have to sign in again."), "success")
+    return redirect(url_for("account.account_page"))
+
+
+@bp.post("/account/invite")
+@admin_only
+def invite():
+    token = create_link(g.user.household_id)
+    return _account_page(link=url_for("account.join", token=token, _external=True), link_for=None)
+
+
+@bp.post("/account/members/<int:user_id>/reset")
+@admin_only
+def reset_member(user_id):
+    member = _get_member(user_id)
+    token = create_link(member.household_id, member)
+    return _account_page(link=url_for("account.join", token=token, _external=True), link_for=member.name)
+
+
+@bp.post("/account/members/<int:user_id>/remove")
+@admin_only
+def remove_member(user_id):
+    member = _get_member(user_id)
+    if member.id == g.user.id:
+        abort(400)
+    name = member.name
+    remove_user(member)
+    flash(_("The account of %(name)s was removed. Trips and people stay.", name=name), "success")
+    return redirect(url_for("account.account_page"))

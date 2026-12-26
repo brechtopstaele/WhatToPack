@@ -1,0 +1,20 @@
+[Unit]
+Description=WhatToPack
+After=network.target
+
+[Service]
+User=whattopack
+WorkingDirectory=/opt/whattopack
+EnvironmentFile=/etc/whattopack.env
+ExecStart=/opt/whattopack/.venv/bin/gunicorn --workers 2 --threads 4 --bind 127.0.0.1:8000 --no-control-socket app:app
+Restart=on-failure
+
+# Only the data folder can be written to. In a Proxmox container this needs "nesting".
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/whattopack
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

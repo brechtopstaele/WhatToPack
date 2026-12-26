@@ -3,21 +3,18 @@ from __future__ import annotations
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 
+from ..access import get_item, get_trip
 from ..domain.engine import MAX_QUANTITY
 from ..extensions import db
 from ..i18n import localized
 from ..models import Item, Trip
-from ..services.packing import edit_item, progress, remove_item, visible_items
+from ..services.packing import edit_item, progress, remove_item, structure, visible_items
 from ..services.rules_storage import category_names, item_names, load_rules
 from .trip_form import to_int
 
 bp = Blueprint("items", __name__)
 
 DEFAULT_CATEGORY = "Misc"
-
-
-def _get_item(item_id: int) -> Item:
-    return Item.query.filter_by(id=item_id, removed=False).first_or_404()
 
 
 def item_label(item: Item) -> str:
@@ -53,7 +50,7 @@ def _to_list(trip: Trip, traveller):
 
 @bp.post("/trips/<int:trip_id>/items")
 def add_item(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     values = _read_form(trip)
     if not values["name"]:
         flash(_("Fill in a name."), "error")
@@ -65,7 +62,7 @@ def add_item(trip_id):
 
 @bp.get("/items/<int:item_id>")
 def edit_page(item_id):
-    item = _get_item(item_id)
+    item = get_item(item_id)
     return render_template(
         "item.html", item=item, trip=item.trip, name=item_label(item), categories=category_choices(item.trip),
     )
@@ -73,7 +70,7 @@ def edit_page(item_id):
 
 @bp.post("/items/<int:item_id>")
 def save_item(item_id):
-    item = _get_item(item_id)
+    item = get_item(item_id)
     values = _read_form(item.trip)
     if not values["name"]:
         flash(_("Fill in a name."), "error")
@@ -87,15 +84,18 @@ def save_item(item_id):
 
 @bp.post("/api/items/<int:item_id>/toggle")
 def api_toggle_item(item_id):
-    item = _get_item(item_id)
-    item.packed = not item.packed
+    item = get_item(item_id)
+    # The page says which state it wants, so two people ticking the same item do not undo each other.
+    data = request.get_json(silent=True)
+    wanted = data.get("packed") if isinstance(data, dict) else None
+    item.packed = wanted if isinstance(wanted, bool) else not item.packed
     db.session.commit()
     return jsonify({"ok": True, "item_id": item.id, "packed": item.packed, "progress": progress(item.trip_id)})
 
 
 @bp.post("/api/items/<int:item_id>/qty")
 def api_set_qty(item_id):
-    item = _get_item(item_id)
+    item = get_item(item_id)
     data = request.get_json(silent=True)
     delta = to_int(data.get("delta") if isinstance(data, dict) else None, 0, -MAX_QUANTITY, MAX_QUANTITY)
     quantity = min(MAX_QUANTITY, max(1, item.quantity + delta))
@@ -107,16 +107,18 @@ def api_set_qty(item_id):
 
 @bp.post("/api/items/<int:item_id>/delete")
 def api_delete_item(item_id):
-    item = _get_item(item_id)
-    trip_id = item.trip_id
+    item = get_item(item_id)
+    trip = item.trip
     remove_item(item)
     db.session.commit()
-    return jsonify({"ok": True, "item_id": item_id, "deleted": True, "progress": progress(trip_id)})
+    return jsonify({
+        "ok": True, "item_id": item_id, "deleted": True, "progress": progress(trip.id), "structure": structure(trip),
+    })
 
 
 @bp.post("/trips/<int:trip_id>/category/mark_all")
 def mark_category_packed(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     traveller_id = request.form.get("traveller_id", type=int)
     items = visible_items(trip.id).filter_by(traveller_id=traveller_id)
     items.filter_by(category=request.form.get("category")).update({Item.packed: True})

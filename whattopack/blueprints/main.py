@@ -2,14 +2,15 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from flask_babel import gettext as _
 
+from ..access import get_trip, my_trips
 from ..domain.engine import MAX_QUANTITY
 from ..extensions import db
 from ..i18n import ACTIVITIES, LANGUAGES, current_language, localized
 from ..models import Item, Trip
-from ..services.packing import progress, sync_items, visible_items
+from ..services.packing import progress, structure, sync_items, visible_items
 from ..services.places import find_place
 from ..services.rules_storage import category_names, item_names
 from ..services.settings import get_weather_mode, set_weather_mode
@@ -47,7 +48,7 @@ def home():
 
 @bp.route("/trips", methods=["GET"], endpoint="list_trips")
 def list_trips():
-    trips = Trip.query.order_by(Trip.id.desc()).all()
+    trips = my_trips().order_by(Trip.id.desc()).all()
     counts = {t.id: progress(t.id) for t in trips}
     return render_template("trips.html", trips=trips, counts=counts)
 
@@ -63,7 +64,7 @@ def plan():
 @bp.post("/plan")
 def create_and_generate():
     values = TripValues.from_form(request.form)
-    trip = Trip()
+    trip = Trip(household_id=g.user.household_id)
     try:
         values.apply_to(trip)
     except FormError as exc:
@@ -78,12 +79,12 @@ def create_and_generate():
 
 @bp.get("/trips/<int:trip_id>/edit")
 def edit_trip(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     return _trip_form(TripValues.from_trip(trip), trip)
 
 @bp.post("/trips/<int:trip_id>/edit")
 def save_trip(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     values = TripValues.from_form(request.form)
     before = (trip.destination, trip.latitude, trip.longitude, trip.start_date, trip.end_date)
     try:
@@ -101,7 +102,7 @@ def save_trip(trip_id):
 
 @bp.get("/trips/<int:trip_id>")
 def trip_detail(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     items = visible_items(trip.id).order_by(Item.id).all()
     names, categories = item_names(), category_names()
     order = {category: position for position, category in enumerate(categories)}
@@ -120,14 +121,23 @@ def trip_detail(trip_id):
     packed = sum(1 for i in items if i.packed)
     total = len(items)
     return render_template(
-        "trip_detail.html", trip=trip, lists=lists, total=total, packed=packed, categories=category_choices(trip),
+        "trip_detail.html", trip=trip, structure=structure(trip), lists=lists, total=total, packed=packed, categories=category_choices(trip),
         item_label=lambda i: localized(names.get(i.rule_key, i.name)),
         category_label=lambda c: localized(categories.get(c, c)),
     )
 
+@bp.get("/api/trips/<int:trip_id>/state")
+def trip_state(trip_id):
+    """What someone else may have changed since the page was loaded."""
+    trip = get_trip(trip_id)
+    return jsonify({
+        "structure": structure(trip), "progress": progress(trip.id),
+        "items": {i.id: {"packed": bool(i.packed), "quantity": i.quantity} for i in visible_items(trip.id)},
+    })
+
 @bp.post("/trips/<int:trip_id>/weather")
 def refresh_weather(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     had_weather = trip.avg_temp_c is not None
     _locate(trip)
     _update_weather(trip)
@@ -145,7 +155,7 @@ def refresh_weather(trip_id):
 
 @bp.post("/trips/<int:trip_id>/delete")
 def delete_trip(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     db.session.delete(trip)
     db.session.commit()
     flash(_("Trip deleted."), "success")
@@ -154,7 +164,7 @@ def delete_trip(trip_id):
 # Trip import/export & regenerate
 @bp.get("/trips/<int:trip_id>/export")
 def export_trip(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     items = visible_items(trip.id).all()
     return jsonify({
         "trip": {
@@ -173,7 +183,7 @@ def export_trip(trip_id):
 
 @bp.post("/trips/<int:trip_id>/import")
 def import_trip(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     data = request.get_json(silent=True)
     entries = data.get("items") if isinstance(data, dict) else None
     if not isinstance(entries, list):
@@ -204,7 +214,7 @@ def import_trip(trip_id):
 
 @bp.post("/trips/<int:trip_id>/regenerate", endpoint="regenerate_trip_items")
 def regenerate_trip_items(trip_id):
-    trip = Trip.query.get_or_404(trip_id)
+    trip = get_trip(trip_id)
     sync_items(trip)
     db.session.commit()
     flash(_("Lists updated with the current rules. Your own changes were kept."), "success")
@@ -227,4 +237,7 @@ def set_language():
         abort(400)
     session.permanent = True
     session["language"] = language
+    if g.user:
+        g.user.language = language
+        db.session.commit()
     return redirect(request.referrer or url_for("main.list_trips"))

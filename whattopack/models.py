@@ -1,11 +1,48 @@
 from __future__ import annotations
 from .extensions import db
 
+class Household(db.Model):
+    """The people who share trips. Everything below belongs to one household."""
+    __tablename__ = "household"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+
+class User(db.Model):
+    """An account to sign in with; not the same as a Person on a trip."""
+    __tablename__ = "user"
+
+    id = db.Column(db.Integer, primary_key=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), nullable=False, index=True)
+    household = db.relationship("Household")
+    name = db.Column(db.String(60), nullable=False)
+    name_key = db.Column(db.String(120), nullable=False, unique=True)  # name without capitals, to sign in with
+    password_hash = db.Column(db.String(255), nullable=False)
+    session_key = db.Column(db.String(32), nullable=False)  # a new one signs out every device
+    language = db.Column(db.String(5), nullable=False)
+    is_admin = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class AccountLink(db.Model):
+    """A single-use link to join a household or, with a user, to choose a new password."""
+    __tablename__ = "account_link"
+
+    id = db.Column(db.Integer, primary_key=True)
+    token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), nullable=False)
+    household = db.relationship("Household")
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    user = db.relationship("User")
+    expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+
+
 class Person(db.Model):
     """Someone who can be ticked when planning a trip."""
     __tablename__ = "person"
 
     id = db.Column(db.Integer, primary_key=True)
+    # Empty only for what was made before there were accounts, until the first account claims it.
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), index=True)
     name = db.Column(db.String(60), nullable=False)
     kind = db.Column(db.String(10), nullable=False, default="adult")  # see i18n.PERSON_KINDS
 
@@ -28,6 +65,7 @@ class Trip(db.Model):
     __tablename__ = "trip"
 
     id = db.Column(db.Integer, primary_key=True)
+    household_id = db.Column(db.Integer, db.ForeignKey("household.id"), index=True)  # as in Person
     name = db.Column(db.String(140))
     destination = db.Column(db.String(140), nullable=False)
 

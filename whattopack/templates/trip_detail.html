@@ -20,13 +20,16 @@
   <div class="actions trip-actions">
     <a class="btn" href="{{ url_for('main.edit_trip', trip_id=trip.id) }}">{{ _("Edit trip") }}</a>
     <form method="post" action="{{ url_for('main.refresh_weather', trip_id=trip.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <button class="btn">{{ _("Refresh weather") }}</button>
     </form>
     <form method="post" action="{{ url_for('main.regenerate_trip_items', trip_id=trip.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <button class="btn">{{ _("Regenerate from rules") }}</button>
     </form>
     <form method="post" action="{{ url_for('main.delete_trip', trip_id=trip.id) }}"
           onsubmit="return confirm({{ _('Delete this trip and its lists?')|tojson|forceescape }})">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <button class="btn">{{ _("Delete trip") }}</button>
     </form>
   </div>
@@ -58,6 +61,7 @@
         <span>{{ category_label(cat) }}</span>
 
         <form method="post" action="{{ url_for('items.mark_category_packed', trip_id=trip.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
           <input type="hidden" name="category" value="{{ cat }}" />
           {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
           <button class="btn">{{ _("Mark all packed") }}</button>
@@ -86,6 +90,7 @@
   {% endfor %}
 
   <form class="add-item" method="post" action="{{ url_for('items.add_item', trip_id=trip.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     {% if list.traveller %}<input type="hidden" name="traveller_id" value="{{ list.traveller.id }}" />{% endif %}
     <input name="name" type="text" maxlength="180" required placeholder="{{ _('Add an item') }}" aria-label="{{ _('Add an item') }}" autocomplete="off" />
     <input class="quantity" name="quantity" type="number" min="1" max="999" value="1" aria-label="{{ _('Quantity') }}" />
@@ -136,18 +141,64 @@
     });
   }
 
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  let structure = {{ structure|tojson }};
+  let changes = 0;  // counts what this page sent, so an older answer never overwrites it
+
   async function postJSON(url, bodyObj) {
+    changes++;
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: bodyObj ? JSON.stringify(bodyObj) : null
-    });
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify(bodyObj || {})
+    }).finally(() => { changes++; });
+    if (res.status === 401) location.reload();  // signed out: shows the sign-in page
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
       throw new Error(`HTTP ${res.status} ${txt}`);
     }
     return res.json();
   }
+
+  function showPacked(row, packed) {
+    const btn = row.querySelector(".toggle-packed");
+    btn.textContent = packed ? "✓" : "☐";
+    btn.setAttribute("aria-pressed", packed);
+    row.classList.toggle("is-packed", packed);
+  }
+
+  // Show what others change on this trip
+  async function refresh() {
+    if (document.hidden) return;
+    const before = changes;
+    try {
+      const res = await fetch({{ url_for('main.trip_state', trip_id=trip.id)|tojson }}, { headers: { 'Accept': 'application/json' } });
+      if (before !== changes) return;
+      const typing = [...document.querySelectorAll('.add-item [name="name"]')].some((i) => i.value)
+        || document.getElementById("importFile").files.length;
+      if (!res.ok) {
+        if ([401, 404].includes(res.status) && !typing) location.reload();
+        return;
+      }
+      const state = await res.json();
+      if (before !== changes) return;
+      if (state.structure !== structure) {
+        if (!typing) location.reload();
+        return;
+      }
+      document.querySelectorAll("[data-item-id]").forEach((row) => {
+        const item = state.items[row.dataset.itemId];
+        if (!item) return;
+        showPacked(row, item.packed);
+        row.querySelector(".item-qty").textContent = item.quantity;
+      });
+      updateProgress(state.progress.packed, state.progress.total);
+    } catch (err) {
+      // No connection right now; the next round tries again.
+    }
+  }
+  setInterval(refresh, 10000);
+  document.addEventListener("visibilitychange", refresh);
 
   // Toggle packed (no reload)
   document.querySelectorAll(".toggle-packed").forEach(btn => {
@@ -160,11 +211,8 @@
       btn.disabled = true;
 
       try {
-        const data = await postJSON(`/api/items/${itemId}/toggle`);
-        // Update icon ✓ / ☐ and row style
-        btn.textContent = data.packed ? "✓" : "☐";
-        row.classList.toggle("is-packed", data.packed);
-        btn.setAttribute("aria-pressed", data.packed);
+        const data = await postJSON(`/api/items/${itemId}/toggle`, { packed: !row.classList.contains("is-packed") });
+        showPacked(row, data.packed);
         // Update progress
         if (data.progress) updateProgress(data.progress.packed, data.progress.total);
       } catch (err) {
@@ -215,6 +263,7 @@
         const data = await postJSON(`/api/items/${itemId}/delete`);
         // Remove row from DOM
         row.remove();
+        structure = data.structure;
         // Update progress if server returned it
         if (data.progress) updateProgress(data.progress.packed, data.progress.total);
       } catch (err) {
@@ -236,7 +285,7 @@
 
       const res = await fetch(`{{ url_for('main.import_trip', trip_id=trip.id) }}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRFToken": csrf },
         body: JSON.stringify(data)
       });
 

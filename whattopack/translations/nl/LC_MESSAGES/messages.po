@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:02+0000\n"
+"POT-Creation-Date: 2026-12-26 20:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -110,6 +110,44 @@ msgstr "Typisch weer (vorig jaar)"
 
 msgid "Season estimate"
 msgstr "Schatting op basis van het seizoen"
+
+msgid "Sign in again."
+msgstr "Log opnieuw in."
+
+msgid "This page was open for too long. Please try again."
+msgstr "Deze pagina stond te lang open. Probeer het opnieuw."
+
+msgid "This name and password do not match."
+msgstr "Deze naam en dit wachtwoord horen niet bij elkaar."
+
+msgid "Welcome"
+msgstr "Welkom"
+
+msgid "Make the first account. You can invite the others afterwards."
+msgstr "Maak het eerste account. Daarna kun je de anderen uitnodigen."
+
+msgid "This link does not work any more. Ask for a new one."
+msgstr "Deze link werkt niet meer. Vraag een nieuwe."
+
+#, python-format
+msgid "Choose a new password for %(name)s."
+msgstr "Kies een nieuw wachtwoord voor %(name)s."
+
+msgid "New password"
+msgstr "Nieuw wachtwoord"
+
+msgid "Make your account to see and tick off the packing lists."
+msgstr "Maak je account om de paklijsten te bekijken en af te vinken."
+
+msgid "Your current password is not right."
+msgstr "Je huidige wachtwoord klopt niet."
+
+msgid "Your password was changed. Other devices have to sign in again."
+msgstr "Je wachtwoord is gewijzigd. Op andere toestellen moet je opnieuw inloggen."
+
+#, python-format
+msgid "The account of %(name)s was removed. Trips and people stay."
+msgstr "Het account van %(name)s is verwijderd. Reizen en personen blijven bestaan."
 
 msgid "Fill in a name."
 msgstr "Vul een naam in."
@@ -243,6 +281,22 @@ msgid "The 'post_processing' settings are not valid."
 msgstr "De instellingen bij 'post_processing' zijn niet geldig."
 
 #, python-format
+msgid "Use at least %(count)s characters for the password."
+msgstr "Gebruik minstens %(count)s tekens voor het wachtwoord."
+
+msgid "This password is too long."
+msgstr "Dit wachtwoord is te lang."
+
+msgid "This name is too long."
+msgstr "Deze naam is te lang."
+
+msgid "This name is already taken."
+msgstr "Deze naam is al in gebruik."
+
+msgid "This link was already used."
+msgstr "Deze link is al gebruikt."
+
+#, python-format
 msgid "%(temp)s °C average"
 msgstr "gemiddeld %(temp)s °C"
 
@@ -253,6 +307,62 @@ msgstr "%(amount)s mm regen of sneeuw"
 #, python-format
 msgid "%(amount)s cm snow"
 msgstr "%(amount)s cm sneeuw"
+
+msgid "Account"
+msgstr "Account"
+
+#, python-format
+msgid "New password for %(name)s"
+msgstr "Nieuw wachtwoord voor %(name)s"
+
+msgid "Invitation"
+msgstr "Uitnodiging"
+
+#, python-format
+msgid "Send this link yourself. It works once, for %(days)s days, and is shown only now."
+msgstr ""
+"Stuur deze link zelf door. Hij werkt één keer, blijft %(days)s dagen geldig en wordt alleen nu "
+"getoond."
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Sign out"
+msgstr "Uitloggen"
+
+msgid "Household accounts"
+msgstr "Accounts van het gezin"
+
+msgid "Everyone here sees and changes the same trips."
+msgstr "Iedereen hier ziet en wijzigt dezelfde reizen."
+
+msgid "manager"
+msgstr "beheerder"
+
+msgid "Link for a new password"
+msgstr "Link voor nieuw wachtwoord"
+
+msgid "Remove this account?"
+msgstr "Dit account verwijderen?"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Invite someone to this household"
+msgstr "Iemand uitnodigen voor dit gezin"
+
+msgid "Change password"
+msgstr "Wachtwoord wijzigen"
+
+msgid "Current password"
+msgstr "Huidig wachtwoord"
+
+#, python-format
+msgid "New password (at least %(count)s characters)"
+msgstr "Nieuw wachtwoord (minstens %(count)s tekens)"
+
+msgid "Save"
+msgstr "Opslaan"
 
 msgid "Trips"
 msgstr "Reizen"
@@ -266,11 +376,15 @@ msgstr "Personen"
 msgid "Rules"
 msgstr "Regels"
 
-msgid "Edit item"
-msgstr "Item wijzigen"
-
 msgid "Name"
 msgstr "Naam"
+
+#, python-format
+msgid "Password (at least %(count)s characters)"
+msgstr "Wachtwoord (minstens %(count)s tekens)"
+
+msgid "Edit item"
+msgstr "Item wijzigen"
 
 msgid "Quantity"
 msgstr "Aantal"
@@ -284,11 +398,20 @@ msgstr "Lijst"
 msgid "Shared"
 msgstr "Gedeeld"
 
-msgid "Save"
-msgstr "Opslaan"
-
 msgid "Cancel"
 msgstr "Annuleren"
+
+msgid "Sign in"
+msgstr "Inloggen"
+
+msgid "Password"
+msgstr "Wachtwoord"
+
+msgid "Forgot your password? Ask the person who runs WhatToPack for a new link."
+msgstr "Wachtwoord vergeten? Vraag een nieuwe link aan de beheerder van WhatToPack."
+
+msgid "Go to WhatToPack"
+msgstr "Naar WhatToPack"
 
 msgid "Adult, child or baby"
 msgstr "Volwassene, kind of baby"
@@ -300,9 +423,6 @@ msgstr ""
 
 msgid "Remove this person?"
 msgstr "Deze persoon verwijderen?"
-
-msgid "Delete"
-msgstr "Verwijderen"
 
 msgid "Add someone"
 msgstr "Iemand toevoegen"

@@ -7,6 +7,7 @@
 <section class="card">
   <h2>{{ _("Edit trip") if trip else _("Plan your trip") }}</h2>
   <form method="post" action="{{ url_for('main.save_trip', trip_id=trip.id) if trip else url_for('main.create_and_generate') }}" class="list">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <input name="name" type="text" maxlength="140" value="{{ values.name }}" placeholder="{{ _('Trip name (optional)') }}" aria-label="{{ _('Trip name (optional)') }}" autocomplete="off" />
 
     <div class="place-search" data-places-url="{{ url_for('places.places') }}">

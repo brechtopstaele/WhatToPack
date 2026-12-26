@@ -165,6 +165,7 @@ nav:has(a:hover) a:not(:hover) {
 label { font-weight: 600; }
 
 input[type="text"],
+input[type="password"],
 input[type="date"],
 input[type="number"],
 select,
@@ -328,6 +329,10 @@ form:not(:has([name="transport"][value="plane"]:checked)) .plane-only { display:
 .add-item input[type="text"] { flex: 2 1 12rem; width: auto; }
 .add-item select { flex: 1 1 10rem; width: auto; }
 input.quantity { width: 5.5rem; }
+
+/* Accounts */
+.account form { max-width: 26rem; }
+.person strong { flex: 1 1 10rem; }
 
 /* Trip page */
 a.btn { font: 600 .84rem Arial, sans-serif; color: #000; }

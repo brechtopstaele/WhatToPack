@@ -4,6 +4,7 @@ import sqlite3
 import pytest
 from flask_migrate import upgrade
 
+from conftest import sign_up
 from whattopack import create_app
 from whattopack.models import Item, Traveller, Trip
 
@@ -142,7 +143,7 @@ def test_deleting_a_trip_removes_everything_of_it(client, app, trip):
 
 
 def test_items_from_before_this_version(tmp_path):
-    app = create_app({"TESTING": True}, instance_path=str(tmp_path))
+    app = create_app({"TESTING": True, "WTF_CSRF_ENABLED": False}, instance_path=str(tmp_path))
     with app.app_context():
         upgrade(revision="a4e2d95c6b18")
     with sqlite3.connect(tmp_path / "packpal.sqlite") as db:
@@ -152,6 +153,7 @@ def test_items_from_before_this_version(tmp_path):
     with app.app_context():
         upgrade()
         assert [i.from_rules for i in Item.query.order_by(Item.id)] == [True, True, False]
-    app.test_client().post("/trips/1/regenerate")
-    names = [i["name"] for i in items(app.test_client())]
+    client = sign_up(app)
+    client.post("/trips/1/regenerate")
+    names = [i["name"] for i in items(client)]
     assert "Kite" in names and "T-shirts (quick-dry)" not in names and names.count("Sokken") <= 1

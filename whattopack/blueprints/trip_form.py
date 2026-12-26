@@ -8,8 +8,9 @@ from typing import List, Optional, Set
 
 from flask_babel import gettext as _
 
+from ..access import my_people
 from ..i18n import ACTIVITIES, STAYS, TRANSPORTS
-from ..models import Person, Traveller, Trip
+from ..models import Traveller, Trip
 
 DEFAULT_LAUNDRY_DAYS = 7
 MAX_TRIP_DAYS = 366
@@ -49,7 +50,7 @@ def people_choices(trip: Optional[Trip] = None) -> List[PersonChoice]:
     by_person = {t.person_id: t for t in travellers if t.person_id}
     choices = [
         PersonChoice(str(p.id), p.name, p.kind, p.id, by_person.get(p.id))
-        for p in Person.query.order_by(Person.id)
+        for p in my_people()
     ]
     choices += [PersonChoice(f"t{t.id}", t.name, t.kind, None, t) for t in travellers if not t.person_id]
     return choices

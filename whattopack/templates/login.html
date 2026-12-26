@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Sign in") }} — WhatToPack{% endblock %}
+{% block content %}
+<section class="card account">
+  <h2>{{ _("Sign in") }}</h2>
+  <form class="item-form" method="post" action="{{ url_for('account.log_in') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="hidden" name="next" value="{{ next }}" />
+    <label for="name">{{ _("Name") }}</label>
+    <input id="name" name="name" type="text" required value="{{ name }}" autocomplete="username" autocapitalize="none" />
+    <label for="password">{{ _("Password") }}</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password" />
+    <button class="btn btn-primary">{{ _("Sign in") }}</button>
+  </form>
+  <p>{{ _("Forgot your password? Ask the person who runs WhatToPack for a new link.") }}</p>
+</section>
+{% endblock %}

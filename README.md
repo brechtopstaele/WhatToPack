@@ -16,11 +16,17 @@ python3 -m venv .venv
 Open <http://127.0.0.1:5000>. Starting `app.py` also creates or updates the database.
 When you start the app another way, first run `flask --app app db upgrade`.
 
-Your trips, own rules and settings are in the `instance` folder: back up that folder.
+The first visit asks you to make an account. It manages the household and can invite others.
+
+To host it for your family, follow [Install WhatToPack on Proxmox](docs/install-proxmox.md).
+
+Your accounts, trips, own rules and settings are in the `instance` folder: back up that folder.
 
 | Environment variable | Use |
 | --- | --- |
 | `SECRET_KEY` | Signs the session cookie. By default a random key is kept in `instance/secret_key`. |
+| `WHATTOPACK_DATA` | Another folder than `instance` for all data. |
+| `BEHIND_HTTPS=1` | Set this only when a proxy on the same machine provides HTTPS, such as Tailscale Serve. Signing in then needs HTTPS. |
 | `HOME_COUNTRY` | Two-letter code of your country, `BE` by default. Decides what is abroad and when a plug adapter is needed. |
 | `OPEN_METEO_FORECAST_URL`, `OPEN_METEO_ARCHIVE_URL`, `OPEN_METEO_SEARCH_URL` | Addresses of the weather and place search services, for if you run [Open-Meteo](https://github.com/open-meteo/open-meteo) yourself. |
 | `DATABASE_URL` | Another database than `instance/packpal.sqlite`. |
@@ -47,6 +53,9 @@ Each rule in the file you export from the Rules page has:
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
 ```
+
+Views find trips, items and people through `whattopack/access.py`, never with `Trip.query`, so a
+household only reaches its own. Every form needs the `csrf_token` field.
 
 The default rules are in `whattopack/data/default_rules.json`. Every name there needs a
 Dutch (`nl`) and an English (`en`) version.

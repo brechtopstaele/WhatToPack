@@ -4,6 +4,7 @@
 <section class="card">
   <h2>{{ _("Edit item") }}</h2>
   <form class="item-form" method="post" action="{{ url_for('items.save_item', item_id=item.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     <label for="name">{{ _("Name") }}</label>
     <input id="name" name="name" type="text" maxlength="180" required value="{{ name }}" autocomplete="off" />
     <label for="quantity">{{ _("Quantity") }}</label>
