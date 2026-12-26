@@ -1,0 +1,4 @@
+# Scripts and units run on Linux, also when they are checked out on Windows
+*.sh text eol=lf
+deploy/*.service text eol=lf
+deploy/*.timer text eol=lf

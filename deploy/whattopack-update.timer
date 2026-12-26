@@ -1,0 +1,9 @@
+[Unit]
+Description=Update WhatToPack every night
+
+[Timer]
+OnCalendar=*-*-* 04:00
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
