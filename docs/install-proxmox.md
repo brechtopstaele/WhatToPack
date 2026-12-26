@@ -143,6 +143,36 @@ Check it with `tailscale serve status`: it should not mention "Funnel on".
 bash /opt/whattopack/deploy/install.sh
 ```
 
+**Update automatically** every night around 04:00 on the container's clock, if you want. Turn it on
+once, in the container:
+
+```bash
+systemctl link /opt/whattopack/deploy/whattopack-update.service
+```
+
+```bash
+systemctl enable --now /opt/whattopack/deploy/whattopack-update.timer
+```
+
+It only installs a version whose tests passed on GitHub. If the new version does not start, it puts
+the previous version and the database copy from just before the update back. That version is then
+skipped until there is a newer one. Everything that reaches `main` is installed as administrator of
+the container, so protect your GitHub account with two-step sign-in. Debian and Tailscale are not updated.
+
+See what it did, update right away, or turn it off:
+
+```bash
+journalctl -u whattopack-update -n 50
+```
+
+```bash
+systemctl start whattopack-update
+```
+
+```bash
+systemctl disable --now whattopack-update.timer
+```
+
 **Forgotten password?** You make a new link for others on the Account page. For your own account:
 
 ```bash

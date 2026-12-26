@@ -1,0 +1,8 @@
+[Unit]
+Description=Update WhatToPack to the newest tested version
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/whattopack/deploy/auto-update.sh
