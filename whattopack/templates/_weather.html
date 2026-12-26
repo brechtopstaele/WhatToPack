@@ -1,0 +1,7 @@
+{# The season and weather of `trip`, as badges #}
+<span class="badge">{{ season_names.get(trip.season, "?") }}</span>
+<span class="badge">{{ temperature_names.get(trip.temp_profile, "?") }}</span>
+{% if trip.avg_temp_c is not none %}<span class="badge">{{ _("%(temp)s °C average", temp="%.0f"|format(trip.avg_temp_c)) }}</span>{% endif %}
+{% if trip.precip_mm is not none %}<span class="badge">{{ _("%(amount)s mm rain or snow", amount="%.0f"|format(trip.precip_mm)) }}</span>{% endif %}
+{% if trip.snowfall_mm %}<span class="badge">{{ _("%(amount)s cm snow", amount="%.0f"|format(trip.snowfall_mm / 10)) }}</span>{% endif %}
+<span class="badge">{{ weather_source_names.get(trip.weather_source, "?") }}</span>

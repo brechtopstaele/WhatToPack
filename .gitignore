@@ -53,6 +53,7 @@ cover/
 
 # Translations
 *.mo
+!whattopack/translations/**/*.mo
 *.pot
 
 # Django stuff:

@@ -1,2 +1,52 @@
 # WhatToPack
-Travel packing application, fully in Python
+
+Makes a packing list for your trip from the destination, dates, activities and weather.
+In Dutch and English, fully in Python.
+
+## Run it
+
+You need Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+Open <http://127.0.0.1:5000>. Starting `app.py` also creates or updates the database.
+When you start the app another way, first run `flask --app app db upgrade`.
+
+Your trips, own rules and settings are in the `instance` folder: back up that folder.
+
+| Environment variable | Use |
+| --- | --- |
+| `SECRET_KEY` | Signs the session cookie. By default a random key is kept in `instance/secret_key`. |
+| `DATABASE_URL` | Another database than `instance/packpal.sqlite`. |
+| `FLASK_DEBUG=1` | Debug mode, for development only. |
+
+Place search and weather come from [Open-Meteo](https://open-meteo.com/) (free for
+non-commercial use, no account needed). Without a connection the app keeps working and
+estimates the weather from the season.
+
+## Develop
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest
+```
+
+The default rules are in `whattopack/data/default_rules.json`. Every name there needs a
+Dutch (`nl`) and an English (`en`) version.
+
+Write screen texts in English inside `_("...")`. After adding or changing one:
+
+```bash
+.venv/bin/pybabel extract -F babel.cfg -k _l -o messages.pot .
+.venv/bin/pybabel update -i messages.pot -d whattopack/translations --no-fuzzy-matching --ignore-obsolete
+```
+
+Fill in the Dutch text in `whattopack/translations/nl/LC_MESSAGES/messages.po`, then:
+
+```bash
+.venv/bin/pybabel compile -d whattopack/translations
+```

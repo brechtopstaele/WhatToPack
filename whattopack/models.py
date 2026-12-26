@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 from .extensions import db
 
@@ -18,7 +17,7 @@ class Trip(db.Model):
     avg_temp_c = db.Column(db.Float)
     precip_mm = db.Column(db.Float)
     snowfall_mm = db.Column(db.Float)
-    weather_source = db.Column(db.String(40))  # 'open-meteo'|'heuristic'|'none'
+    weather_source = db.Column(db.String(40))  # see i18n.WEATHER_SOURCES
 
     # Preferences
     laundry_every_n_days = db.Column(db.Integer, default=3)
@@ -37,6 +36,8 @@ class Item(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     trip_id = db.Column(db.Integer, db.ForeignKey("trip.id"), nullable=False, index=True)
+    # Key of the rule that produced this item; its name then follows the reader's language.
+    rule_key = db.Column(db.String(80))
     name = db.Column(db.String(180), nullable=False)
     category = db.Column(db.String(80), default="Misc", index=True)
     quantity = db.Column(db.Integer, default=1)

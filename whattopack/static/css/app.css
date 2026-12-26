@@ -149,6 +149,13 @@ nav a:hover {
   color: var(--primary);
 }
 
+nav .language button {
+  padding: .3rem .6rem;
+  background: none;
+  border: 2px solid var(--primary);
+  color: var(--primary);
+}
+
 nav:has(a:hover) a:not(:hover) {
   opacity: 0.3;
 }
@@ -161,8 +168,7 @@ input[type="text"],
 input[type="date"],
 input[type="number"],
 select,
-textarea
-.mapbox-search-box {
+textarea {
   width: 100%;
   padding: var(--spacing-3) var(--spacing-4);
   border: 3px solid var(--primary) !important;
@@ -197,6 +203,27 @@ input::placeholder { color: var(--text-muted); }
   margin-top: var(--spacing-4);
   margin-bottom: var(--spacing-4);
 }
+
+/* Destination suggestions */
+.place-search { position: relative; }
+.place-results {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% - var(--spacing-4));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  border-top: none;
+}
+.place-results li { padding: var(--spacing-3) var(--spacing-4); cursor: pointer; }
+.place-results li:hover,
+.place-results li[aria-selected="true"] { background: #e8ebee; }
 
 /* date picker */
 .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange, .flatpickr-day.selected.inRange, .flatpickr-day.startRange.inRange, .flatpickr-day.endRange.inRange, .flatpickr-day.selected:focus, .flatpickr-day.startRange:focus, .flatpickr-day.endRange:focus, .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover, .flatpickr-day.selected.prevMonthDay, .flatpickr-day.startRange.prevMonthDay, .flatpickr-day.endRange.prevMonthDay, .flatpickr-day.selected.nextMonthDay, .flatpickr-day.startRange.nextMonthDay, .flatpickr-day.endRange.nextMonthDay {
@@ -276,3 +303,9 @@ th { text-align: left; color: var(--text-muted); font-weight: 700; }
 }
 .hero h1 { font-size: 2rem; margin-bottom: var(--spacing-3); }
 .hero p { color: var(--text-muted); }
+
+/* Phones */
+@media (max-width: 680px) {
+  .container.header { flex-wrap: wrap; gap: var(--spacing-3); }
+  nav { flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-3) var(--spacing-5); }
+}

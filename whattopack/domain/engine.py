@@ -1,10 +1,24 @@
-
 from __future__ import annotations
 import ast
+import logging
 import math
-from typing import Any, Dict, List, Tuple
+from dataclasses import dataclass, replace
+from typing import Any, Dict, List, Optional
 from ..models import Trip
 from .util import days_between
+
+log = logging.getLogger(__name__)
+
+MAX_QUANTITY = 999
+
+
+@dataclass(frozen=True)
+class PackingItem:
+    key: Optional[str]
+    name: Any  # a string, or {"nl": ..., "en": ...}
+    category: str
+    quantity: int
+
 
 class SafeExprEvaluator:
     """Safe arithmetic/boolean evaluator for rules quantity.calc."""
@@ -14,7 +28,7 @@ class SafeExprEvaluator:
     def eval(self, expression: str, context: dict) -> int:
         node = ast.parse(str(expression), mode="eval")
         value = self._eval_node(node.body, context)
-        return max(1, int(math.ceil(float(value))))
+        return min(MAX_QUANTITY, max(1, int(math.ceil(float(value)))))
 
     def _eval_node(self, node, ctx):
         if isinstance(node, ast.Constant):
@@ -24,6 +38,8 @@ class SafeExprEvaluator:
             return ctx.get(node.id, 0)
         if isinstance(node, ast.BinOp):
             l = self._eval_node(node.left, ctx); r = self._eval_node(node.right, ctx)
+            if not isinstance(l, (int, float)) or not isinstance(r, (int, float)):
+                raise ValueError("Only numbers can be calculated with")
             if isinstance(node.op, ast.Add): return l + r
             if isinstance(node.op, ast.Sub): return l - r
             if isinstance(node.op, ast.Mult): return l * r
@@ -56,6 +72,8 @@ class SafeExprEvaluator:
             left_val = self._eval_node(node.left, ctx); result = True
             for op, comparator in zip(node.ops, node.comparators):
                 right_val = self._eval_comparator_value(comparator, ctx)
+                if isinstance(op, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) and (left_val is None or right_val is None):
+                    return False  # unknown weather never matches
                 if   isinstance(op, ast.Eq):    ok = (left_val == right_val)
                 elif isinstance(op, ast.NotEq): ok = (left_val != right_val)
                 elif isinstance(op, ast.Lt):    ok = (left_val <  right_val)
@@ -103,10 +121,11 @@ def cond_pass(cond: Dict[str, Any], ctx: Dict[str, Any]) -> bool:
     if "days_le" in cond and not (ctx["days"] <= cond["days_le"]): return False
     if "cycle_ge" in cond and not (ctx["cycle"] >= cond["cycle_ge"]): return False
     if "cycle_le" in cond and not (ctx["cycle"] <= cond["cycle_le"]): return False
-    if "avg_temp_c_lt" in cond and ctx["avg_temp_c"] is not None and not (ctx["avg_temp_c"] < cond["avg_temp_c_lt"]): return False
-    if "avg_temp_c_ge" in cond and ctx["avg_temp_c"] is not None and not (ctx["avg_temp_c"] >= cond["avg_temp_c_ge"]): return False
-    if "precip_mm_gt"  in cond and ctx["precip_mm"]  is not None and not (ctx["precip_mm"]  > cond["precip_mm_gt"]): return False
-    if "snowfall_mm_gt"in cond and ctx["snowfall_mm"]is not None and not (ctx["snowfall_mm"]> cond["snowfall_mm_gt"]): return False
+    # Unknown weather never matches.
+    if "avg_temp_c_lt" in cond and not (ctx["avg_temp_c"] is not None and ctx["avg_temp_c"] < cond["avg_temp_c_lt"]): return False
+    if "avg_temp_c_ge" in cond and not (ctx["avg_temp_c"] is not None and ctx["avg_temp_c"] >= cond["avg_temp_c_ge"]): return False
+    if "precip_mm_gt" in cond and not (ctx["precip_mm"] is not None and ctx["precip_mm"] > cond["precip_mm_gt"]): return False
+    if "snowfall_mm_gt" in cond and not (ctx["snowfall_mm"] is not None and ctx["snowfall_mm"] > cond["snowfall_mm_gt"]): return False
     def eval_block(b): return cond_pass(b, ctx)
     if "all" in cond and not all(eval_block(b) for b in cond["all"]): return False
     if "any" in cond and  cond["any"] and not any(eval_block(b) for b in cond["any"]): return False
@@ -119,7 +138,7 @@ class RuleEngine:
         self.rules = rules
         self.evalr = SafeExprEvaluator()
 
-    def compute(self, trip: Trip) -> List[Tuple[str, str, int]]:
+    def compute(self, trip: Trip) -> List[PackingItem]:
         days = days_between(trip.start_date, trip.end_date)
         cycle = min(days, max(1, trip.laundry_every_n_days))
         ctx = {
@@ -133,18 +152,26 @@ class RuleEngine:
             "carry_on_only": bool(trip.carry_on_only),
             "activities": [a for a in (trip.activities or "").split(",") if a],
         }
-        out: List[Tuple[str, str, int]] = []
+        post = self.rules.get("post_processing") or {}
+        floor_min = int(post.get("floor_min", 1))
+        out: List[PackingItem] = []
         for rule in self.rules.get("items", []):
             if cond_pass(rule.get("conditions", {}), ctx):
                 calc = (rule.get("quantity") or {}).get("calc", "1")
-                qty = self.evalr.eval(calc, ctx)
-                out.append((rule["name"], rule["category"], qty))
+                try:
+                    qty = self.evalr.eval(calc, ctx)
+                except (ValueError, TypeError, ArithmeticError) as exc:
+                    # E.g. a formula using rainfall while the weather is unknown.
+                    log.warning("Quantity %r failed (%s); using 1", calc, exc)
+                    qty = 1
+                out.append(PackingItem(rule.get("key"), rule["name"], rule["category"], max(floor_min, qty)))
 
-        if self.rules.get("post_processing", {}).get("merge_duplicates", True):
-            merged: Dict[Tuple[str, str], int] = {}
-            for n, c, q in out:
-                merged[(n, c)] = merged.get((n, c), 0) + q
-            out = [(n, c, q) for (n, c), q in merged.items()]
-
-        floor_min = int(self.rules.get("post_processing", {}).get("floor_min", 1))
-        return [(n, c, max(floor_min, q)) for (n, c, q) in out]
+        if post.get("merge_duplicates", True):
+            merged: Dict[Any, PackingItem] = {}
+            for item in out:
+                identity = (item.key or str(item.name), item.category)
+                if identity in merged:
+                    item = replace(item, quantity=merged[identity].quantity + item.quantity)
+                merged[identity] = item
+            out = list(merged.values())
+        return out

@@ -1,18 +1,10 @@
-
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}WhatToPack{% endblock %}</title>
-
-  <!-- App stylesheet -->
-  <link
-    rel="stylesheet"
-    href="{{ url_for('static', filename='css/app.css') }}"
-    integrity=""
-    crossorigin="anonymous"
-  >
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -20,16 +12,21 @@
     <div class="container header">
       <h1 class="header">WhatToPack</h1>
       <nav>
-        <a href="{{ url_for('main.list_trips') }}">Trips</a>
-        <a href="{{ url_for('main.plan') }}">Plan</a>
-        <a href="{{ url_for('rules.rules_page') }}">Rules</a>
+        <a href="{{ url_for('main.list_trips') }}">{{ _("Trips") }}</a>
+        <a href="{{ url_for('main.plan') }}">{{ _("Plan") }}</a>
+        <a href="{{ url_for('rules.rules_page') }}">{{ _("Rules") }}</a>
+        <form method="post" action="{{ url_for('main.set_language') }}" class="language">
+          {% for code, label in languages.items() if code != language %}
+            <button name="language" value="{{ code }}" lang="{{ code }}" title="{{ label }}" aria-label="{{ label }}">{{ code|upper }}</button>
+          {% endfor %}
+        </form>
       </nav>
     </div>
   </header>
   <main class="container">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <ul class="flash">
+        <ul class="flash" role="status">
           {% for category, msg in messages %}
             <li class="flash-{{ category }}">{{ msg }}</li>
           {% endfor %}
@@ -38,13 +35,6 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <!-- Flatpickr (CDN) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <!-- Mapbox GL JS (CDN) -->
-  <script id="search-js" defer src="https://api.mapbox.com/search-js/v1.5.0/web.js"></script>
-  {% block scripts %}
-  {% endblock %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>
-

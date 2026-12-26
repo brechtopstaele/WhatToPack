@@ -1,0 +1,93 @@
+{
+  "rules_version": "1.1",
+  "meta": {
+    "name": "WhatToPack"
+  },
+  "categories": {
+    "Documents": {
+      "nl": "Documenten",
+      "en": "Documents"
+    },
+    "Electronics": {
+      "nl": "Elektronica",
+      "en": "Electronics"
+    },
+    "Medication": {
+      "nl": "Medicatie",
+      "en": "Medication"
+    },
+    "Toiletries": {
+      "nl": "Toiletspullen",
+      "en": "Toiletries"
+    },
+    "Clothing": {
+      "nl": "Kleding",
+      "en": "Clothing"
+    },
+    "Outerwear": {
+      "nl": "Jassen en truien",
+      "en": "Outerwear"
+    },
+    "Footwear": {
+      "nl": "Schoenen",
+      "en": "Footwear"
+    },
+    "Outdoor": {
+      "nl": "Buiten",
+      "en": "Outdoor"
+    },
+    "Beach": {
+      "nl": "Strand",
+      "en": "Beach"
+    },
+    "Misc": {
+      "nl": "Diversen",
+      "en": "Miscellaneous"
+    }
+  },
+  "items": [
+    {"key": "passport-id", "name": {"nl": "Paspoort/identiteitskaart", "en": "Passport/ID"}, "category": "Documents", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "wallet-cards-cash", "name": {"nl": "Portefeuille (kaarten, cash)", "en": "Wallet (cards, cash)"}, "category": "Documents", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "phone", "name": {"nl": "Telefoon", "en": "Phone"}, "category": "Electronics", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "phone-charger-cable", "name": {"nl": "Telefoonlader en kabel", "en": "Phone charger + cable"}, "category": "Electronics", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "travel-adapter", "name": {"nl": "Reisstekker", "en": "Travel adapter"}, "category": "Electronics", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "power-bank", "name": {"nl": "Powerbank", "en": "Power bank"}, "category": "Electronics", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "medications", "name": {"nl": "Medicatie", "en": "Medications"}, "category": "Medication", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "toothbrush", "name": {"nl": "Tandenborstel", "en": "Toothbrush"}, "category": "Toiletries", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "toothpaste", "name": {"nl": "Tandpasta", "en": "Toothpaste"}, "category": "Toiletries", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "deodorant", "name": {"nl": "Deodorant", "en": "Deodorant"}, "category": "Toiletries", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "sunscreen", "name": {"nl": "Zonnecrème", "en": "Sunscreen"}, "category": "Toiletries", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "underwear", "name": {"nl": "Ondergoed", "en": "Underwear"}, "category": "Clothing", "conditions": {"always": true}, "quantity": {"calc": "cycle"}},
+    {"key": "socks", "name": {"nl": "Sokken", "en": "Socks"}, "category": "Clothing", "conditions": {"always": true}, "quantity": {"calc": "cycle"}},
+    {"key": "t-shirts-quick-dry", "name": {"nl": "T-shirts (sneldrogend)", "en": "T-shirts (quick-dry)"}, "category": "Clothing", "conditions": {"temp_in": ["warm", "hot"]}, "quantity": {"calc": "ceil(cycle*0.8)"}},
+    {"key": "long-sleeve-tops", "name": {"nl": "Shirts met lange mouwen", "en": "Long-sleeve tops"}, "category": "Clothing", "conditions": {"temp_in": ["cold", "mild"]}, "quantity": {"calc": "ceil(cycle*0.6)"}},
+    {"key": "sweater-fleece", "name": {"nl": "Trui/fleece", "en": "Sweater/Fleece"}, "category": "Outerwear", "conditions": {"temp_in": ["cold", "mild"]}, "quantity": {"calc": "min(2, ceil(days/4))"}},
+    {"key": "pants", "name": {"nl": "Broeken", "en": "Pants"}, "category": "Clothing", "conditions": {"always": true}, "quantity": {"calc": "ceil(cycle / (1.5 if temp_profile in ['cold','mild'] else 2.0))"}},
+    {"key": "shorts", "name": {"nl": "Shorts", "en": "Shorts"}, "category": "Clothing", "conditions": {"temp_in": ["warm", "hot"]}, "quantity": {"calc": "ceil(cycle/2)"}},
+    {"key": "sleepwear", "name": {"nl": "Slaapkledij", "en": "Sleepwear"}, "category": "Clothing", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "light-rain-jacket", "name": {"nl": "Lichte regenjas", "en": "Light rain jacket"}, "category": "Outerwear", "conditions": {"temp_in": ["mild", "warm", "hot"]}, "quantity": {"calc": "1"}},
+    {"key": "warm-jacket-coat", "name": {"nl": "Warme jas", "en": "Warm jacket/coat"}, "category": "Outerwear", "conditions": {"season_in": ["winter"]}, "quantity": {"calc": "1"}},
+    {"key": "comfortable-shoes", "name": {"nl": "Comfortabele schoenen", "en": "Comfortable shoes"}, "category": "Footwear", "conditions": {"always": true}, "quantity": {"calc": "1"}},
+    {"key": "cap-sun-hat", "name": {"nl": "Pet/zonnehoed", "en": "Cap/sun hat"}, "category": "Misc", "conditions": {"temp_in": ["warm", "hot"]}, "quantity": {"calc": "1"}},
+    {"key": "beanie-gloves", "name": {"nl": "Muts en handschoenen", "en": "Beanie + gloves"}, "category": "Misc", "conditions": {"temp_in": ["cold"]}, "quantity": {"calc": "1"}},
+    {"key": "umbrella-or-rain-cover", "name": {"nl": "Paraplu of regenhoes", "en": "Umbrella or rain cover"}, "category": "Outdoor", "conditions": {"any": [{"precip_mm_gt": 5}, {"activity_in": ["hiking"]}]}, "quantity": {"calc": "1"}},
+    {"key": "hand-warmers", "name": {"nl": "Handwarmers", "en": "Hand warmers"}, "category": "Misc", "conditions": {"any": [{"snowfall_mm_gt": 5}, {"season_in": ["winter"]}]}, "quantity": {"calc": "1"}},
+    {"key": "travel-size-bottles", "name": {"nl": "Reisflesjes", "en": "Travel-size bottles"}, "category": "Toiletries", "conditions": {"carry_on_only": true}, "quantity": {"calc": "1"}},
+    {"key": "hiking-socks", "name": {"nl": "Wandelsokken", "en": "Hiking socks"}, "category": "Clothing", "conditions": {"activity_in": ["hiking"]}, "quantity": {"calc": "max(1, cycle)"}},
+    {"key": "quick-dry-shirts", "name": {"nl": "Sneldrogende shirts", "en": "Quick-dry shirts"}, "category": "Clothing", "conditions": {"activity_in": ["hiking"]}, "quantity": {"calc": "ceil(cycle*0.8)"}},
+    {"key": "trekking-pants", "name": {"nl": "Wandelbroek", "en": "Trekking pants"}, "category": "Clothing", "conditions": {"activity_in": ["hiking"]}, "quantity": {"calc": "max(1, ceil(cycle/2))"}},
+    {"key": "trail-shoes-boots", "name": {"nl": "Wandelschoenen", "en": "Trail shoes/boots"}, "category": "Footwear", "conditions": {"activity_in": ["hiking"]}, "quantity": {"calc": "1"}},
+    {"key": "daypack", "name": {"nl": "Dagrugzak", "en": "Daypack"}, "category": "Outdoor", "conditions": {"activity_in": ["hiking", "citytrip"]}, "quantity": {"calc": "1"}},
+    {"key": "ski-jacket", "name": {"nl": "Ski-jas", "en": "Ski jacket"}, "category": "Outerwear", "conditions": {"activity_in": ["ski"]}, "quantity": {"calc": "1"}},
+    {"key": "ski-pants", "name": {"nl": "Skibroek", "en": "Ski pants"}, "category": "Clothing", "conditions": {"activity_in": ["ski"]}, "quantity": {"calc": "1"}},
+    {"key": "thermal-base-layers", "name": {"nl": "Thermisch ondergoed", "en": "Thermal base layers"}, "category": "Clothing", "conditions": {"activity_in": ["ski"]}, "quantity": {"calc": "max(1, ceil(cycle*0.7))"}},
+    {"key": "ski-socks", "name": {"nl": "Skisokken", "en": "Ski socks"}, "category": "Clothing", "conditions": {"activity_in": ["ski"]}, "quantity": {"calc": "max(1, cycle)"}},
+    {"key": "goggles", "name": {"nl": "Skibril", "en": "Goggles"}, "category": "Outdoor", "conditions": {"activity_in": ["ski"]}, "quantity": {"calc": "1"}},
+    {"key": "swimwear", "name": {"nl": "Zwemkledij", "en": "Swimwear"}, "category": "Beach", "conditions": {"activity_in": ["beach"]}, "quantity": {"calc": "2"}},
+    {"key": "flip-flops", "name": {"nl": "Teenslippers", "en": "Flip-flops"}, "category": "Beach", "conditions": {"activity_in": ["beach"]}, "quantity": {"calc": "1"}},
+    {"key": "beach-towel-microfiber", "name": {"nl": "Strandhanddoek (microvezel)", "en": "Beach towel (microfiber)"}, "category": "Beach", "conditions": {"activity_in": ["beach"]}, "quantity": {"calc": "1"}},
+    {"key": "nicer-outfit", "name": {"nl": "Nettere outfit", "en": "Nicer outfit"}, "category": "Clothing", "conditions": {"activity_in": ["citytrip", "business"]}, "quantity": {"calc": "1"}},
+    {"key": "laptop-charger", "name": {"nl": "Laptop en lader", "en": "Laptop + charger"}, "category": "Electronics", "conditions": {"activity_in": ["business"]}, "quantity": {"calc": "1"}}
+  ],
+  "post_processing": {"merge_duplicates": true, "floor_min": 1}
+}
