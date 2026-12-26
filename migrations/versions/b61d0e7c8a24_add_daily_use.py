@@ -26,12 +26,15 @@ def upgrade():
         sa.Column('name', sa.String(length=180), nullable=False),
         sa.Column('category', sa.String(length=80), nullable=False),
         sa.Column('quantity', sa.Integer(), nullable=False),
+        sa.Column('own_quantity', sa.Boolean(), nullable=False, server_default=sa.false()),
     )
     op.create_index('ix_preference_household_id', 'preference', ['household_id'], unique=False)
     with op.batch_alter_table('trip', schema=None) as batch_op:
         batch_op.add_column(sa.Column('weather_checked_at', sa.DateTime(), nullable=True))
+        batch_op.add_column(sa.Column('uid', sa.String(length=16), nullable=False, server_default=''))
         batch_op.add_column(sa.Column('changes', sa.Text(), nullable=True))
         batch_op.add_column(sa.Column('homeward', sa.Boolean(), nullable=False, server_default=sa.false()))
+    op.execute("UPDATE trip SET uid = lower(hex(randomblob(8)))")
     with op.batch_alter_table('item', schema=None) as batch_op:
         batch_op.add_column(sa.Column('last_minute', sa.Boolean(), nullable=False, server_default=sa.false()))
     with op.batch_alter_table('user', schema=None) as batch_op:
@@ -46,6 +49,6 @@ def downgrade():
     with op.batch_alter_table('item', schema=None) as batch_op:
         batch_op.drop_column('last_minute')
     with op.batch_alter_table('trip', schema=None) as batch_op:
-        for name in ('homeward', 'changes', 'weather_checked_at'):
+        for name in ('homeward', 'changes', 'uid', 'weather_checked_at'):
             batch_op.drop_column(name)
     op.drop_table('preference')

@@ -10,6 +10,7 @@ from .util import days_between
 
 RAINY_MM_PER_DAY = 2
 SHARED = "shared"
+MADE_UP_KEY = "rule-"  # start of the keys we give to rules that came without one
 
 log = logging.getLogger(__name__)
 
@@ -193,9 +194,11 @@ class RuleEngine:
         if post.get("merge_duplicates", True):
             merged: Dict[Any, PackingItem] = {}
             for item in out:
-                identity = (id(item.traveller), item.key or str(item.name), item.category)
+                own_key = item.key and not item.key.startswith(MADE_UP_KEY)
+                identity = (id(item.traveller), item.key if own_key else str(item.name), item.category)
                 if identity in merged:
-                    item = replace(item, quantity=merged[identity].quantity + item.quantity)
+                    first = merged[identity]
+                    item = replace(first, quantity=first.quantity + item.quantity)
                 merged[identity] = item
             out = list(merged.values())
         return out

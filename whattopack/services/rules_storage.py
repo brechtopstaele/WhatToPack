@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 from flask import g
 
+from ..domain.engine import MADE_UP_KEY
 from ..domain.validation import RulesError, validate_rules
 from ..extensions import db
 
@@ -50,7 +51,7 @@ def _add_keys(data: Dict[str, Any]) -> None:
     for rule in data["items"]:
         if not rule.get("key"):
             text = json.dumps([rule["name"], rule["category"], rule.get("conditions")], sort_keys=True)
-            key = base = "rule-" + hashlib.sha256(text.encode()).hexdigest()[:12]
+            key = base = MADE_UP_KEY + hashlib.sha256(text.encode()).hexdigest()[:12]
             number = 2
             while key in used:
                 key, number = f"{base}-{number}", number + 1
@@ -92,4 +93,8 @@ def item_names() -> Dict[str, Any]:
 
 
 def category_names() -> Dict[str, Any]:
-    return {**default_rules()["categories"], **load_rules().get("categories", {})}
+    """Category -> name, including categories that own rules use without naming them."""
+    names = {**default_rules()["categories"], **load_rules().get("categories", {})}
+    for rule in load_rules()["items"]:
+        names.setdefault(rule["category"], rule["category"])
+    return names

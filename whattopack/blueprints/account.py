@@ -77,6 +77,7 @@ def init_accounts(app: Flask) -> None:
             return jsonify({"ok": False, "error": message}), 400
         return render_template("message.html", message=message), 400
 
+    @app.errorhandler(OverflowError)  # a number in the address that no database can hold
     @app.errorhandler(404)
     def missing_page(error):
         message = _("This page does not exist, or was deleted.")

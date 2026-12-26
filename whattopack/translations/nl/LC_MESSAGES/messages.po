@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WhatToPack VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 20:56+0000\n"
+"POT-Creation-Date: 2026-12-26 21:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -841,6 +841,9 @@ msgstr "Het komt op geen enkele reis nog op deze lijst."
 
 msgid "All ticked."
 msgstr "Alles aangevinkt."
+
+msgid "Ticked and hidden."
+msgstr "Aangevinkt en verborgen."
 
 msgid "The import failed. Is this a list exported from WhatToPack?"
 msgstr "Het importeren is mislukt. Is dit een lijst uit WhatToPack?"

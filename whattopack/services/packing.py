@@ -4,11 +4,11 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from flask import current_app
 
-from ..domain.engine import RuleEngine
+from ..domain.engine import MADE_UP_KEY, RuleEngine
 from ..extensions import db
 from ..i18n import localized
 from ..models import Item, Traveller, Trip
@@ -38,6 +38,14 @@ def _identity(traveller: Optional[Traveller], key: Optional[str], name: str):
     return traveller, key or name
 
 
+def _by_name(trip: Trip, traveller: Optional[Traveller], name: str, known: Set[str]) -> List[Item]:
+    return [
+        i for i in trip.items
+        if i.from_rules and i.traveller is traveller and i.name == name
+        and (not i.rule_key or i.rule_key.startswith(MADE_UP_KEY)) and i.rule_key not in known
+    ]
+
+
 def sync_items(trip: Trip) -> List[Dict[str, Any]]:
     """Add what the rules now ask for and drop what they no longer ask for. Returns what changed.
 
@@ -57,9 +65,17 @@ def sync_items(trip: Trip) -> List[Dict[str, Any]]:
         })
 
     from_rules = RuleEngine(load_rules(), current_app.config["HOME_COUNTRY"]).compute(trip)
-    for computed in apply_preferences(trip, from_rules):
+    computed_items = apply_preferences(trip, from_rules)
+    known_keys = {c.key for c in computed_items if c.key}
+    for computed in computed_items:
         name = localized(computed.name)
         identity = _identity(computed.traveller, computed.key, name)
+        if identity not in present and computed.key and computed.key.startswith(MADE_UP_KEY):
+            # Made before the rule had this key: recognise it by name.
+            for earlier in _by_name(trip, computed.traveller, name, known_keys):
+                present[_identity(earlier.traveller, earlier.rule_key, earlier.name)].remove(earlier)
+                earlier.rule_key = computed.key
+                present[identity].append(earlier)
         wanted.add(identity)
         if identity not in present:
             item = Item(

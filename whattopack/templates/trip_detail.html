@@ -143,7 +143,7 @@
 
 {% block scripts %}
 <script type="application/json" id="trip-config">{{ {
-  "id": trip.id, "structure": structure, "weatherDue": weather_due,
+  "id": trip.id, "uid": trip.uid, "structure": structure, "weatherDue": weather_due,
   "stateUrl": url_for('main.trip_state', trip_id=trip.id), "importUrl": url_for('main.import_trip', trip_id=trip.id),
   "text": {
     "packed": _("packed"),
@@ -153,6 +153,7 @@
     "never": _("Never on this list"),
     "neverSaved": _("It will not come back on this list, on any trip."),
     "allPacked": _("All ticked."),
+    "oneHidden": _("Ticked and hidden."),
     "chooseFile": _("Choose a file first."),
     "importFailed": _("The import failed. Is this a list exported from WhatToPack?"),
   }}|tojson }}</script>

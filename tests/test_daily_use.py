@@ -281,7 +281,6 @@ def test_own_rules_without_teenagers_treat_them_as_children(client, july):
 # Changing rules in the app
 
 def test_the_form_keeps_every_default_rule_as_it_is():
-    from flask import Flask
     for rule in default_rules()["items"]:
         values = values_of(rule)
         assert not values["advanced"], rule["key"]
@@ -342,3 +341,87 @@ def test_what_the_phone_needs_is_there_without_signing_in(app):
     assert "caches?.delete" in page(visitor, "/setup")
     signed_in = sign_up(app)
     assert "serviceWorker" in page(signed_in, "/trips")
+
+
+# Found while checking the code
+
+def own_rules(client, *rules):
+    import io, json
+    data = {"items": [{"category": "Mine", "conditions": {"always": True}, **r} for r in rules]}
+    client.post("/rules/import", data={"file": (io.BytesIO(json.dumps(data).encode()), "r.json")})
+
+
+def change_items(app, change):
+    from whattopack.extensions import db
+    with app.app_context():
+        change({i.name: i for i in Item.query})
+        db.session.commit()
+
+
+def test_items_from_rules_without_keys_are_recognised(client, app, july):
+    """Rules without a key got one later; their items were stored with a name only."""
+    own_rules(client, {"name": "Ball"}, {"name": "Net"}, {"name": "Fish"})
+    client.post("/plan", data={"destination": "Gent", **july})
+
+    def as_before(found):
+        for item in found.values():
+            item.rule_key = None
+        found["Ball"].packed = found["Net"].removed = True
+    change_items(app, as_before)
+    for _ in range(2):
+        client.post("/trips/1/regenerate")
+        assert [(i["name"], i["packed"]) for i in items(client)] == [("Ball", True), ("Fish", False)]
+
+
+def test_rules_without_keys_and_the_same_name(client, july):
+    own_rules(
+        client, {"name": "Sock", "quantity": {"calc": "2"}},
+        {"name": "Sock", "quantity": {"calc": "3"}, "conditions": {"days_ge": 2}},
+        {"name": "Sock", "category": "Other"},
+    )
+    client.post("/plan", data={"destination": "Gent", **july})
+    for _ in range(2):
+        assert [(i["category"], i["qty"]) for i in items(client)] == [("Mine", 5), ("Other", 1)]
+        client.post("/trips/1/regenerate")
+    client.post("/trips/1/edit", data={"destination": "Gent", "start_date": july["start_date"], "end_date": july["start_date"]})
+    assert [(i["category"], i["qty"]) for i in items(client)] == [("Mine", 2), ("Other", 1)]
+
+
+def test_own_categories_can_be_kept_and_chosen(client):
+    own_rules(client, {"name": "Ball"})
+    key = client.get("/rules/export").json["items"][0]["key"]
+    assert '<option value="Mine" selected>' in page(client, f"/rules/edit/{key}")
+
+
+def test_always_remembers_a_quantity_you_chose(client, app, trip):
+    id_ = item_id(app, "razor", "An")
+    client.post(f"/api/items/{id_}/qty", json={"delta": 4})
+    client.post(f"/items/{id_}/preference", data={"kind": "always"})
+    client.post(f"/items/{item_id(app, 'socks-warm', 'An')}/preference", data={"kind": "always"})  # the rule's quantity
+    start = trip["start_date"]
+    client.post("/plan", data={**trip, "end_date": start})
+    found = {(i["traveller"], i["key"]): i["qty"] for i in client.get("/trips/2/export").json["items"]}
+    assert found["An", "razor"] == 5 and found["Bert", "razor"] == 1
+    assert found["An", "socks-warm"] == found["Bert", "socks-warm"]
+
+
+def test_no_longer_always_keeps_what_you_typed_on_this_trip(client, app, trip):
+    client.post("/trips/1/items", data={"name": "Kite", "always": "1"})
+    with app.app_context():
+        id_ = Item.query.filter_by(name="Kite").one().id
+    client.post(f"/items/{id_}/preference", data={"kind": ""})
+    client.post("/trips/1/regenerate")
+    assert [i["name"] for i in items(client)].count("Kite") == 1
+
+
+@pytest.mark.parametrize("url", ["/trips/{}", "/items/{}", "/plan?copy={}"])
+def test_absurd_numbers_are_just_not_found(client, url):
+    assert client.get(url.format("9" * 25)).status_code == 404
+
+
+def test_a_new_trip_is_not_mistaken_for_a_deleted_one(client, trip):
+    uid = re.compile(r'"uid": "([0-9a-f]{16})"')
+    first = uid.search(page(client))[1]
+    client.post("/trips/1/delete")
+    client.post("/plan", data=trip)
+    assert uid.search(page(client))[1] != first

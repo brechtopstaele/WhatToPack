@@ -4,8 +4,8 @@
   const text = config.text;
   const toast = document.getElementById("toast");
   const connection = document.getElementById("connection");
-  const PENDING = `wtp-pending-${config.id}`;
-  const OPEN = `wtp-open-${config.id}`;
+  const PENDING = `wtp-pending-${config.uid}`;
+  const OPEN = `wtp-open-${config.uid}`;
   let csrf = document.querySelector('meta[name="csrf-token"]').content;
   let structure = config.structure;
   let changes = 0;  // counts what this page sent, so an older answer never overwrites it
@@ -264,7 +264,9 @@
       setPacked(open, true);
       say(text.allPacked, [text.undo, () => setPacked(open, false)]);
     } else if (row && button.matches(".toggle-packed")) {
-      setPacked([row], !row.classList.contains("is-packed"));
+      const packed = !row.classList.contains("is-packed");
+      setPacked([row], packed);
+      if (packed && hide.checked) say(text.oneHidden, [text.undo, () => setPacked([row], false)]);
     } else if (row && button.matches(".qty-dec, .qty-inc")) {
       changeQuantity(row, button.matches(".qty-inc") ? 1 : -1, button);
     } else if (row && button.matches(".delete-item")) {

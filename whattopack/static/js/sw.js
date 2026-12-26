@@ -6,7 +6,7 @@ const PATIENCE = 5000;
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(Promise.all([
   self.clients.claim(),
-  caches.open(CACHE).then((cache) => cache.add("/trips")).catch(() => {}),  // the start page
+  caches.open(CACHE).then((cache) => fetch("/trips").then((response) => keep(cache, "/trips", response))).catch(() => {}),  // the start page
 ])));
 
 self.addEventListener("fetch", (event) => {
@@ -17,13 +17,15 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(answer(event, url.pathname));
 });
 
+async function keep(cache, path, response) {
+  if (response.ok && !response.redirected) await cache.put(path, response.clone());  // not the sign-in page
+  else if (response.status === 404) await cache.delete(path);
+  return response;
+}
+
 async function answer(event, path) {
   const cache = await caches.open(CACHE);
-  const network = fetch(event.request).then(async (response) => {
-    if (response.ok && !response.redirected) await cache.put(path, response.clone());
-    else if (response.status === 404) await cache.delete(path);
-    return response;
-  });
+  const network = fetch(event.request).then((response) => keep(cache, path, response));
   event.waitUntil(network.catch(() => {}));
   const copy = await cache.match(path);
   if (!copy) return network;

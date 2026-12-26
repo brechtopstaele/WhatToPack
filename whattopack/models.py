@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+import secrets
 from .extensions import db
 
 class Household(db.Model):
@@ -75,6 +77,7 @@ class Preference(db.Model):
     name = db.Column(db.String(180), nullable=False)
     category = db.Column(db.String(80), nullable=False)
     quantity = db.Column(db.Integer, nullable=False, default=1)
+    own_quantity = db.Column(db.Boolean, nullable=False, default=False)  # also when a rule says otherwise
 
 
 class Traveller(db.Model):
@@ -112,6 +115,7 @@ class Trip(db.Model):
 
     weather_checked_at = db.Column(db.DateTime)  # UTC
     changes = db.Column(db.Text)  # JSON: what an update did to the lists, until someone has read it
+    uid = db.Column(db.String(16), nullable=False, default=lambda: secrets.token_hex(8))  # ids can be used again
     homeward = db.Column(db.Boolean, nullable=False, default=False)  # packing to go home
 
     # Preferences
